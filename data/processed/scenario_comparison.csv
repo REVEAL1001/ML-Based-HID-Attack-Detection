@@ -1,0 +1,4 @@
+unseen_scenario,attack_detection_percent,human_false_positive_percent,attack_windows,human_windows
+fast,0.16666666666666669,1.301460823373174,600,3765
+constant_delay,0.0,1.4342629482071714,600,3765
+randomized_delay,0.0,0.0,600,3765
