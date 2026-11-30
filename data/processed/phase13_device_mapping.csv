@@ -1,0 +1,3 @@
+session_id,device_id,mapping_status,pnp_event_hash,parent_fingerprint
+e457f459-715c-44b9-932f-460c2a2ed0e2,8231f136d45c06b8,MATCHED,61a137ec5ab04ed5,d3ad3fd654fa
+e457f459-715c-44b9-932f-460c2a2ed0e2,c960a3edcfff7b7b,UNMATCHED,,
