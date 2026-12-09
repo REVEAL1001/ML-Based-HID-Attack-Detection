@@ -1,0 +1,4 @@
+timestamp_utc,event_type,device_hash,friendly_name,status
+2026-12-09T15:10:15.552963+00:00,ADDED,5708fcae6ad992a8,HID Keyboard Device,OK
+2026-12-09T15:11:03.069732+00:00,REMOVED,5708fcae6ad992a8,HID Keyboard Device,OK
+2026-12-09T15:11:28.077329+00:00,ADDED,5708fcae6ad992a8,HID Keyboard Device,OK
