@@ -1,0 +1,338 @@
+{
+  "generated_utc": "2026-12-09T15:35:56.044008+00:00",
+  "project": "C:\\Users\\samba\\OneDrive\\Desktop\\CSP",
+  "checks": [
+    {
+      "status": "PASS",
+      "check": "Python syntax: phase17_auto_collector.py",
+      "detail": "compiles"
+    },
+    {
+      "status": "PASS",
+      "check": "Python syntax: phase23_detection_engine.py",
+      "detail": "compiles"
+    },
+    {
+      "status": "PASS",
+      "check": "Python syntax: phase24_shap_explain.py",
+      "detail": "compiles"
+    },
+    {
+      "status": "PASS",
+      "check": "Python syntax: phase26_live_monitor.py",
+      "detail": "compiles"
+    },
+    {
+      "status": "PASS",
+      "check": "Python syntax: phase28_soc_dashboard.py",
+      "detail": "compiles"
+    },
+    {
+      "status": "INFO",
+      "check": "Live inference architecture",
+      "detail": "Worker queue present"
+    },
+    {
+      "status": "WARN",
+      "check": "Interrupted-stop recovery",
+      "detail": "Unexpected process termination can leave sessions RECORDING; verify recovery policy"
+    },
+    {
+      "status": "WARN",
+      "check": "Scoring latency",
+      "detail": "No independently measured end-to-end latency or missed-window benchmark supplied"
+    },
+    {
+      "status": "INFO",
+      "check": "Dashboard investigation scope",
+      "detail": "Investigation view is bounded to recent rows; do not present as entire alert history"
+    },
+    {
+      "status": "PASS",
+      "check": "Saved RF artifact",
+      "detail": "8961290 bytes, SHA256 1704a07e828dc3da..."
+    },
+    {
+      "status": "INFO",
+      "check": "Model safety",
+      "detail": "Not loading joblib during audit; joblib files must be trusted"
+    },
+    {
+      "status": "PASS",
+      "check": "Model metadata",
+      "detail": "Readable JSON"
+    },
+    {
+      "status": "INFO",
+      "check": "Training provenance",
+      "detail": "['human_features.csv (KeyRecs)', 'machine_features.csv (synthetic)']"
+    },
+    {
+      "status": "PASS",
+      "check": "Local test-data leakage declaration",
+      "detail": "False"
+    },
+    {
+      "status": "PASS",
+      "check": "Calibration labeling",
+      "detail": "RF scores marked uncalibrated"
+    },
+    {
+      "status": "PASS",
+      "check": "Research limitations documented",
+      "detail": "4 model limitations"
+    },
+    {
+      "status": "PASS",
+      "check": "File: human_features.csv",
+      "detail": "18267 rows"
+    },
+    {
+      "status": "PASS",
+      "check": "keyrecs finite features",
+      "detail": "0 invalid rows"
+    },
+    {
+      "status": "PASS",
+      "check": "keyrecs negative_flight_fraction",
+      "detail": "0 out-of-range rows"
+    },
+    {
+      "status": "PASS",
+      "check": "keyrecs long_interval_fraction",
+      "detail": "0 out-of-range rows"
+    },
+    {
+      "status": "PASS",
+      "check": "File: machine_features.csv",
+      "detail": "1800 rows"
+    },
+    {
+      "status": "PASS",
+      "check": "synthetic finite features",
+      "detail": "0 invalid rows"
+    },
+    {
+      "status": "PASS",
+      "check": "synthetic negative_flight_fraction",
+      "detail": "0 out-of-range rows"
+    },
+    {
+      "status": "PASS",
+      "check": "synthetic long_interval_fraction",
+      "detail": "0 out-of-range rows"
+    },
+    {
+      "status": "PASS",
+      "check": "File: phase17_benign_auto.csv",
+      "detail": "44 rows"
+    },
+    {
+      "status": "PASS",
+      "check": "human finite features",
+      "detail": "0 invalid rows"
+    },
+    {
+      "status": "PASS",
+      "check": "human negative_flight_fraction",
+      "detail": "0 out-of-range rows"
+    },
+    {
+      "status": "PASS",
+      "check": "human long_interval_fraction",
+      "detail": "0 out-of-range rows"
+    },
+    {
+      "status": "PASS",
+      "check": "human 30-pair windows",
+      "detail": "0 invalid rows"
+    },
+    {
+      "status": "PASS",
+      "check": "human unique window IDs",
+      "detail": "0 duplicates"
+    },
+    {
+      "status": "PASS",
+      "check": "human label consistency",
+      "detail": "0 unexpected labels"
+    },
+    {
+      "status": "PASS",
+      "check": "File: phase19_attack_lab.csv",
+      "detail": "12 rows"
+    },
+    {
+      "status": "PASS",
+      "check": "attack finite features",
+      "detail": "0 invalid rows"
+    },
+    {
+      "status": "PASS",
+      "check": "attack negative_flight_fraction",
+      "detail": "0 out-of-range rows"
+    },
+    {
+      "status": "PASS",
+      "check": "attack long_interval_fraction",
+      "detail": "0 out-of-range rows"
+    },
+    {
+      "status": "PASS",
+      "check": "attack 30-pair windows",
+      "detail": "0 invalid rows"
+    },
+    {
+      "status": "PASS",
+      "check": "attack unique window IDs",
+      "detail": "0 duplicates"
+    },
+    {
+      "status": "PASS",
+      "check": "attack label consistency",
+      "detail": "0 unexpected labels"
+    },
+    {
+      "status": "PASS",
+      "check": "Attack scenario coverage",
+      "detail": "{'command_delay': 6, 'no_delay': 3, 'command_and_string_delay': 3}"
+    },
+    {
+      "status": "PASS",
+      "check": "File: scored_windows.csv",
+      "detail": "56 rows"
+    },
+    {
+      "status": "PASS",
+      "check": "Historical record IDs",
+      "detail": "0 duplicates"
+    },
+    {
+      "status": "PASS",
+      "check": "Historical RF scores",
+      "detail": "0 flag inconsistencies, 0 invalid scores"
+    },
+    {
+      "status": "PASS",
+      "check": "Historical SHAP JSON",
+      "detail": "Top-level type: dict"
+    },
+    {
+      "status": "PASS",
+      "check": "SQLite quick_check",
+      "detail": "ok"
+    },
+    {
+      "status": "PASS",
+      "check": "Live session inventory",
+      "detail": "4 registered, 3 scored, statuses {'STOPPED': 4}"
+    },
+    {
+      "status": "PASS",
+      "check": "Live orphan windows",
+      "detail": "0 records lack a registered session"
+    },
+    {
+      "status": "PASS",
+      "check": "Live duplicate windows",
+      "detail": "0 duplicated identity groups"
+    },
+    {
+      "status": "PASS",
+      "check": "Live RF flag consistency",
+      "detail": "0 invalid scores or mismatched flags"
+    },
+    {
+      "status": "PASS",
+      "check": "Stopped-session context finalized",
+      "detail": "0 pending rows"
+    },
+    {
+      "status": "PASS",
+      "check": "Session timestamp consistency",
+      "detail": "0 unexpected status/timestamp combinations"
+    },
+    {
+      "status": "PASS",
+      "check": "Live SHAP coverage",
+      "detail": "0 flagged windows without explanation"
+    },
+    {
+      "status": "PASS",
+      "check": "Live SHAP reconstruction",
+      "detail": "61 checked; 0 malformed; 0 mismatches; max error 2.220446e-15"
+    },
+    {
+      "status": "INFO",
+      "check": "Live alert ground truth",
+      "detail": "Live RF alerts have no verified operator labels; alert proportion is NOT detection accuracy"
+    },
+    {
+      "status": "PASS",
+      "check": "Analyst review persistence",
+      "detail": "0 saved; 0 empty identifiers/statuses"
+    },
+    {
+      "status": "INFO",
+      "check": "Analyst review export",
+      "detail": "CSV download must still be manually tested in Streamlit; audit checks persisted rows only"
+    },
+    {
+      "status": "INFO",
+      "check": "Generalization limitation",
+      "detail": "Existing physical tests involve one Flipper Zero; internal holdout includes familiar synthetic scenario families"
+    },
+    {
+      "status": "INFO",
+      "check": "Security assessment limit",
+      "detail": "Static checks and database integrity are not a penetration test, privacy proof, latency benchmark, or production certification"
+    }
+  ],
+  "statistics": {
+    "model_sha256": "1704a07e828dc3da752bc8bf246e615bd2c2f589e9314522f3eac7dea2c8084e",
+    "model_internal_group_holdout": {
+      "tn": 3725,
+      "fp": 40,
+      "fn": 32,
+      "tp": 328,
+      "hid_precision": 0.8913,
+      "hid_recall": 0.9111,
+      "hid_f1": 0.9011,
+      "human_fpr": 0.0106
+    },
+    "keyrecs_windows": 18267,
+    "keyrecs_participants": 99,
+    "synthetic_windows": 1800,
+    "synthetic_run_ids": 600,
+    "human_windows": 44,
+    "human_participant_ids": 3,
+    "human_run_ids": 5,
+    "human_session_ids": 5,
+    "attack_windows": 12,
+    "attack_participant_ids": 1,
+    "attack_run_ids": 4,
+    "attack_session_ids": 4,
+    "attack_scenarios": {
+      "command_delay": 6,
+      "no_delay": 3,
+      "command_and_string_delay": 3
+    },
+    "historical_scored_windows": 56,
+    "historical_rf_alerts": 12,
+    "live_scored_windows": 66,
+    "live_rf_alerts": 61,
+    "live_scored_sessions": 3,
+    "live_device_tokens": 4,
+    "live_registered_sessions": 4,
+    "live_session_statuses": {
+      "STOPPED": 4
+    },
+    "saved_analyst_reviews": 0
+  },
+  "summary": {
+    "failures": 0,
+    "warnings": 2,
+    "missing": 0
+  },
+  "note": "Audit observed existing artifacts only. No training, lab capture or hardware tests performed."
+}
