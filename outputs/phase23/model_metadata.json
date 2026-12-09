@@ -1,0 +1,44 @@
+{
+  "trained_utc": "2026-12-09T12:54:19.861556+00:00",
+  "training_sources": [
+    "human_features.csv (KeyRecs)",
+    "machine_features.csv (synthetic)"
+  ],
+  "local_windows_used_for_training": false,
+  "n_keyrecs_train": 14502,
+  "n_synthetic_train": 1440,
+  "n_keyrecs_internal_test": 3765,
+  "n_synthetic_internal_test": 360,
+  "internal_group_holdout": {
+    "tn": 3725,
+    "fp": 40,
+    "fn": 32,
+    "tp": 328,
+    "hid_precision": 0.8913,
+    "hid_recall": 0.9111,
+    "hid_f1": 0.9011,
+    "human_fpr": 0.0106
+  },
+  "threshold_ml": 0.5,
+  "threshold_rule_dwell_ms": 20.0,
+  "model_probabilities_calibrated": false,
+  "feature_importances": {
+    "iqr_interval_ms": 0.250728766256869,
+    "std_dwell_ms": 0.1724560247821309,
+    "mean_dwell_ms": 0.1714483632284453,
+    "std_interval_ms": 0.16194680979960144,
+    "median_dwell_ms": 0.09274651775986407,
+    "mean_interval_ms": 0.03467391864974959,
+    "median_interval_ms": 0.03239446987316791,
+    "negative_flight_fraction": 0.03042848304008317,
+    "mean_flight_ms": 0.027444977124353065,
+    "median_flight_ms": 0.025181481892091753,
+    "long_interval_fraction": 0.0005501875936437462
+  },
+  "limitations": [
+    "Synthetic attack strategies occur in both training and internal holdout.",
+    "Local Windows/Flipper data was not used to train.",
+    "USB context is observational and is not an ML input.",
+    "Models have not been validated for production security use."
+  ]
+}
