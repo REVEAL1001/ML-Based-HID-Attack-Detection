@@ -1,0 +1,13 @@
+record_id,source_dataset,session_id,device_id,window_id,rf_flag,rf_hid_score_uncalibrated,model_class_1_baseline,top_feature,top_feature_shap,device_mapping_status,device_event_relation
+7101f0ef127f869d,flipper_hid_lab,1201929c-7f79-423c-be04-e10a8c1a664b,d97b6eb05d372729,1,1,0.88,0.5002324,std_interval_ms,0.12252389,MATCHED,NO_MATCHED_ADDITION
+e15ca108c6f1724c,flipper_hid_lab,1201929c-7f79-423c-be04-e10a8c1a664b,d97b6eb05d372729,2,1,1.0,0.5002324,iqr_interval_ms,0.19466048,MATCHED,NO_MATCHED_ADDITION
+bc33b6341fbedc1c,flipper_hid_lab,1201929c-7f79-423c-be04-e10a8c1a664b,d97b6eb05d372729,3,1,0.995,0.5002324,iqr_interval_ms,0.18500191,MATCHED,NO_MATCHED_ADDITION
+0227ad5d3d9af5d2,flipper_hid_lab,9b99a888-b7df-4ec6-9b5b-668649922ddd,5c70ff4a8d749bad,1,1,0.88,0.5002324,std_interval_ms,0.12252389,MATCHED,ADDITION_BEFORE_WINDOW
+a84dbfd348bf8f15,flipper_hid_lab,9b99a888-b7df-4ec6-9b5b-668649922ddd,5c70ff4a8d749bad,2,1,0.6,0.5002324,std_interval_ms,-0.19039815,MATCHED,ADDITION_BEFORE_WINDOW
+3e6289fd09128354,flipper_hid_lab,9b99a888-b7df-4ec6-9b5b-668649922ddd,5c70ff4a8d749bad,3,1,0.995,0.5002324,iqr_interval_ms,0.1878917,MATCHED,ADDITION_BEFORE_WINDOW
+0cccc3eb44528994,flipper_hid_lab,38625a86-aee9-4695-8000-0099badff9d0,c195077c2b9fc12b,1,1,0.88,0.5002324,std_interval_ms,0.12252389,MATCHED,ADDITION_BEFORE_WINDOW
+e10fabf0e360e64a,flipper_hid_lab,38625a86-aee9-4695-8000-0099badff9d0,c195077c2b9fc12b,2,1,0.6,0.5002324,std_interval_ms,-0.19090936,MATCHED,ADDITION_BEFORE_WINDOW
+0c4b26adb8624881,flipper_hid_lab,38625a86-aee9-4695-8000-0099badff9d0,c195077c2b9fc12b,3,1,0.88,0.5002324,std_interval_ms,0.12135149,MATCHED,ADDITION_BEFORE_WINDOW
+6bc9724aa9d7e5fd,flipper_hid_lab,360fd60e-c32a-4605-a957-21447216a9f7,3f004f5d571f449c,1,1,0.885,0.5002324,std_interval_ms,0.12309427,MATCHED,NO_MATCHED_ADDITION
+8a9af5f97774255c,flipper_hid_lab,360fd60e-c32a-4605-a957-21447216a9f7,3f004f5d571f449c,2,1,0.58,0.5002324,std_interval_ms,-0.19141142,MATCHED,ADDITION_DURING_WINDOW
+25666653c010780e,flipper_hid_lab,360fd60e-c32a-4605-a957-21447216a9f7,3f004f5d571f449c,3,1,0.99,0.5002324,iqr_interval_ms,0.19079685,MATCHED,ADDITION_BEFORE_WINDOW

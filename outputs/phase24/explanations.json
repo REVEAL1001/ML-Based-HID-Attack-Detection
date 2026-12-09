@@ -1,0 +1,1005 @@
+{
+  "generated_utc": "2026-12-09T13:01:20.819911+00:00",
+  "explanation_target": "Random Forest class 1 (HID-like timing) score; uncalibrated",
+  "model_timing_features_only": true,
+  "shap_baseline": 0.5002324049680089,
+  "important_warning": "SHAP explains model behavior, not malicious intent or causal relationships. USB context is not part of this model.",
+  "records": [
+    {
+      "record_id": "7101f0ef127f869d",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "1201929c-7f79-423c-be04-e10a8c1a664b",
+      "device_id": "d97b6eb05d372729",
+      "window_id": "1",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.88,
+      "top_feature": "std_interval_ms",
+      "top_feature_shap": 0.12252389,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "NO_MATCHED_ADDITION",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 1.308394,
+          "shap_value": 0.12252389,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.217025,
+          "shap_value": 0.10429428,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.837597,
+          "shap_value": 0.08248876,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.660752,
+          "shap_value": 0.06692546,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 3.425547,
+          "shap_value": 0.014651,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 1.58795,
+          "shap_value": -0.01255576,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.9802,
+          "shap_value": 0.01125885,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 1.91985,
+          "shap_value": -0.00782993,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.033333,
+          "shap_value": -0.00701293,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 2.0213,
+          "shap_value": 0.00491399,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00010999,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "e15ca108c6f1724c",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "1201929c-7f79-423c-be04-e10a8c1a664b",
+      "device_id": "d97b6eb05d372729",
+      "window_id": "2",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 1.0,
+      "top_feature": "iqr_interval_ms",
+      "top_feature_shap": 0.19466048,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "NO_MATCHED_ADDITION",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 3.506825,
+          "shap_value": 0.19466048,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 3.359465,
+          "shap_value": 0.1283066,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.671463,
+          "shap_value": 0.09439761,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.694912,
+          "shap_value": 0.07559927,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 3.338187,
+          "shap_value": 0.01853382,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 1.666723,
+          "shap_value": -0.01341435,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.89765,
+          "shap_value": 0.00903914,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.166667,
+          "shap_value": -0.00851891,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.95935,
+          "shap_value": 0.0060141,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 1.9381,
+          "shap_value": -0.00496044,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00011026,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "bc33b6341fbedc1c",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "1201929c-7f79-423c-be04-e10a8c1a664b",
+      "device_id": "d97b6eb05d372729",
+      "window_id": "3",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.995,
+      "top_feature": "iqr_interval_ms",
+      "top_feature_shap": 0.18500191,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "NO_MATCHED_ADDITION",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.48865,
+          "shap_value": 0.18500191,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 1.368717,
+          "shap_value": 0.12968624,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 2.03224,
+          "shap_value": 0.09496646,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.212684,
+          "shap_value": 0.07539754,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 3.33494,
+          "shap_value": 0.01853351,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 1.3027,
+          "shap_value": -0.01277292,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.93375,
+          "shap_value": 0.01096729,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.166667,
+          "shap_value": -0.00851849,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 2.0023,
+          "shap_value": 0.00603561,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 1.9697,
+          "shap_value": -0.00463982,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00011026,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "0227ad5d3d9af5d2",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "9b99a888-b7df-4ec6-9b5b-668649922ddd",
+      "device_id": "5c70ff4a8d749bad",
+      "window_id": "1",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.88,
+      "top_feature": "std_interval_ms",
+      "top_feature_shap": 0.12252389,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "ADDITION_BEFORE_WINDOW",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 0.714117,
+          "shap_value": 0.12252389,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.199425,
+          "shap_value": 0.10429428,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.97806,
+          "shap_value": 0.08248876,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.108047,
+          "shap_value": 0.06692546,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 3.86478,
+          "shap_value": 0.014651,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 1.88672,
+          "shap_value": -0.01255576,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.96335,
+          "shap_value": 0.01125885,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 2.01785,
+          "shap_value": -0.00782993,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.033333,
+          "shap_value": -0.00701293,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.9835,
+          "shap_value": 0.00491399,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00010999,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "a84dbfd348bf8f15",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "9b99a888-b7df-4ec6-9b5b-668649922ddd",
+      "device_id": "5c70ff4a8d749bad",
+      "window_id": "2",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.6,
+      "top_feature": "std_interval_ms",
+      "top_feature_shap": -0.19039815,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "ADDITION_BEFORE_WINDOW",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 146.316333,
+          "shap_value": -0.19039815,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 3.234725,
+          "shap_value": 0.17911412,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.60751,
+          "shap_value": 0.07529291,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.70759,
+          "shap_value": 0.05314005,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.91945,
+          "shap_value": -0.01898653,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 30.007283,
+          "shap_value": 0.01342849,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 28.399773,
+          "shap_value": -0.01285281,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.7821,
+          "shap_value": 0.00891435,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 1.94005,
+          "shap_value": -0.00458364,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.166667,
+          "shap_value": -0.00342934,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00012814,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "3e6289fd09128354",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "9b99a888-b7df-4ec6-9b5b-668649922ddd",
+      "device_id": "5c70ff4a8d749bad",
+      "window_id": "3",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.995,
+      "top_feature": "iqr_interval_ms",
+      "top_feature_shap": 0.1878917,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "ADDITION_BEFORE_WINDOW",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.521975,
+          "shap_value": 0.1878917,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 1.399289,
+          "shap_value": 0.12971027,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 2.024623,
+          "shap_value": 0.09395904,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.28622,
+          "shap_value": 0.07539754,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 3.32047,
+          "shap_value": 0.01853351,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 1.295847,
+          "shap_value": -0.01277285,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.9356,
+          "shap_value": 0.00906035,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.166667,
+          "shap_value": -0.00851849,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 2.02675,
+          "shap_value": 0.00603561,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 1.95055,
+          "shap_value": -0.00463934,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00011026,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "0cccc3eb44528994",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "38625a86-aee9-4695-8000-0099badff9d0",
+      "device_id": "c195077c2b9fc12b",
+      "window_id": "1",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.88,
+      "top_feature": "std_interval_ms",
+      "top_feature_shap": 0.12252389,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "ADDITION_BEFORE_WINDOW",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 0.703536,
+          "shap_value": 0.12252389,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.1573,
+          "shap_value": 0.10429428,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.973103,
+          "shap_value": 0.08248876,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.119356,
+          "shap_value": 0.06692546,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 3.867103,
+          "shap_value": 0.014651,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 1.894,
+          "shap_value": -0.01255576,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.97305,
+          "shap_value": 0.01125885,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 1.9977,
+          "shap_value": -0.00782993,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.033333,
+          "shap_value": -0.00701293,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.9776,
+          "shap_value": 0.00491399,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00010999,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "e10fabf0e360e64a",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "38625a86-aee9-4695-8000-0099badff9d0",
+      "device_id": "c195077c2b9fc12b",
+      "window_id": "2",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.6,
+      "top_feature": "std_interval_ms",
+      "top_feature_shap": -0.19090936,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "ADDITION_BEFORE_WINDOW",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 145.880111,
+          "shap_value": -0.19090936,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 3.2092,
+          "shap_value": 0.17924623,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.704617,
+          "shap_value": 0.07528972,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.709622,
+          "shap_value": 0.05319188,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.9781,
+          "shap_value": -0.01897163,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 29.944607,
+          "shap_value": 0.01342712,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 28.23999,
+          "shap_value": -0.01268545,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.8672,
+          "shap_value": 0.00907127,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 1.89395,
+          "shap_value": -0.00458795,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.166667,
+          "shap_value": -0.00343238,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00012814,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "0c4b26adb8624881",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "38625a86-aee9-4695-8000-0099badff9d0",
+      "device_id": "c195077c2b9fc12b",
+      "window_id": "3",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.88,
+      "top_feature": "std_interval_ms",
+      "top_feature_shap": 0.12135149,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "ADDITION_BEFORE_WINDOW",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 1.407251,
+          "shap_value": 0.12135149,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.341075,
+          "shap_value": 0.10248004,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.968137,
+          "shap_value": 0.08313148,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.258803,
+          "shap_value": 0.0697592,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 3.32342,
+          "shap_value": 0.01462285,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 1.355283,
+          "shap_value": -0.01277328,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 3.9075,
+          "shap_value": 0.01096729,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.166667,
+          "shap_value": -0.00769094,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 1.95285,
+          "shap_value": -0.00621523,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.9847,
+          "shap_value": 0.00402444,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00011026,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "6bc9724aa9d7e5fd",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "360fd60e-c32a-4605-a957-21447216a9f7",
+      "device_id": "3f004f5d571f449c",
+      "window_id": "1",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.885,
+      "top_feature": "std_interval_ms",
+      "top_feature_shap": 0.12309427,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "NO_MATCHED_ADDITION",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 3.677971,
+          "shap_value": 0.12309427,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.21365,
+          "shap_value": 0.11134396,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.95347,
+          "shap_value": 0.08179438,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.206328,
+          "shap_value": 0.06536932,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 19.456057,
+          "shap_value": 0.01466885,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 20.01065,
+          "shap_value": 0.0114572,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 17.502587,
+          "shap_value": -0.01112415,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 18.08225,
+          "shap_value": -0.00822646,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.033333,
+          "shap_value": -0.00767929,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.92395,
+          "shap_value": 0.00395396,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00011555,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "8a9af5f97774255c",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "360fd60e-c32a-4605-a957-21447216a9f7",
+      "device_id": "3f004f5d571f449c",
+      "window_id": "2",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.58,
+      "top_feature": "std_interval_ms",
+      "top_feature_shap": -0.19141142,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "ADDITION_DURING_WINDOW",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 147.185051,
+          "shap_value": -0.19141142,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.5908,
+          "shap_value": 0.17691465,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.97446,
+          "shap_value": 0.07049283,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.30635,
+          "shap_value": 0.05111516,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.8988,
+          "shap_value": -0.01904537,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 41.61088,
+          "shap_value": -0.01079695,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 19.9437,
+          "shap_value": 0.00786552,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 18.07205,
+          "shap_value": -0.00731743,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 43.58534,
+          "shap_value": 0.00579385,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.166667,
+          "shap_value": -0.00396871,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.00012547,
+          "direction": "toward HID-like"
+        }
+      ]
+    },
+    {
+      "record_id": "25666653c010780e",
+      "source_dataset": "flipper_hid_lab",
+      "session_id": "360fd60e-c32a-4605-a957-21447216a9f7",
+      "device_id": "3f004f5d571f449c",
+      "window_id": "3",
+      "rf_flag": 1,
+      "model_class_1_baseline": 0.5002324,
+      "rf_hid_score_uncalibrated": 0.99,
+      "top_feature": "iqr_interval_ms",
+      "top_feature_shap": 0.19079685,
+      "device_mapping_status": "MATCHED",
+      "device_event_relation": "ADDITION_BEFORE_WINDOW",
+      "device_context_not_part_of_model": true,
+      "contributions": [
+        {
+          "feature": "iqr_interval_ms",
+          "feature_value": 0.78285,
+          "shap_value": 0.19079685,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_interval_ms",
+          "feature_value": 7.490524,
+          "shap_value": 0.12503912,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_dwell_ms",
+          "feature_value": 1.878243,
+          "shap_value": 0.09156721,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "std_dwell_ms",
+          "feature_value": 0.374261,
+          "shap_value": 0.07327259,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_interval_ms",
+          "feature_value": 16.674693,
+          "shap_value": 0.01855573,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "mean_flight_ms",
+          "feature_value": 14.79645,
+          "shap_value": -0.01204046,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_interval_ms",
+          "feature_value": 19.86505,
+          "shap_value": 0.00911188,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "negative_flight_fraction",
+          "feature_value": 0.166667,
+          "shap_value": -0.00908459,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "median_dwell_ms",
+          "feature_value": 1.893,
+          "shap_value": 0.00526179,
+          "direction": "toward HID-like"
+        },
+        {
+          "feature": "median_flight_ms",
+          "feature_value": 17.91815,
+          "shap_value": -0.00282802,
+          "direction": "toward human-like"
+        },
+        {
+          "feature": "long_interval_fraction",
+          "feature_value": 0.0,
+          "shap_value": 0.0001155,
+          "direction": "toward HID-like"
+        }
+      ]
+    }
+  ]
+}
