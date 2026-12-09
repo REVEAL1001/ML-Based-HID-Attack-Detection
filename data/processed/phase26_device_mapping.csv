@@ -1,0 +1,2 @@
+session_id,device_id,mapping_status,pnp_event_hash,parent_fingerprint,path_cached,first_seen_utc
+69279fb3-a0c4-45bc-92fa-8d22c93a083d,20b1d1bff565d97a,MATCHED,61a137ec5ab04ed5,d3ad3fd654fa,True,2026-12-09T15:03:59.382425+00:00
