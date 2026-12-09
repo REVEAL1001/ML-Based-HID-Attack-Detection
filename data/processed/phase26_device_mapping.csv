@@ -3,3 +3,4 @@ session_id,device_id,mapping_status,pnp_event_hash,parent_fingerprint,path_cache
 d7558164-2671-42dd-b9b7-f5f6345fabc3,ce2b90feb4482947,MATCHED,61a137ec5ab04ed5,d3ad3fd654fa,True,2026-12-09T15:09:34.657594+00:00
 0301dff9-cd50-4fbe-b0a6-bbf0d4b82503,e7f8540d6a0efeab,MATCHED,5708fcae6ad992a8,e879bff29990,True,2026-12-09T15:10:14.101541+00:00
 0301dff9-cd50-4fbe-b0a6-bbf0d4b82503,8f021815f4a62391,MATCHED,5708fcae6ad992a8,e879bff29990,True,2026-12-09T15:11:29.163588+00:00
+1abfb2da-3bed-4465-91fd-f9be2cb98631,d9bae49bf8b8ae9b,MATCHED,5708fcae6ad992a8,e879bff29990,True,2026-12-09T15:26:56.078658+00:00
