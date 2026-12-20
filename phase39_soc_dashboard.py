@@ -1,14 +1,7 @@
-r"""Phase 28 — historical SOC dashboard plus Phase 26 live-lab investigation.
-
-Run (Windows PowerShell, same Python interpreter used for your CSP scripts):
-    & 'c:\Users\samba\AppData\Local\Microsoft\WindowsApps\python3.13.exe' -m streamlit run 'c:\Users\samba\OneDrive\Desktop\CSP\phase28_soc_dashboard.py'
-
-Reads Phase 23/24 reports, plus optional Phase 17/19 USB event logs.
-Persists analyst review notes in outputs/phase25/analyst_reviews.sqlite3.
-No keyboard capture, automatic remediation, network collection or model training.
-"""
+"""Local research SOC. Reads saved records only."""
 from __future__ import annotations
 
+import device_activity
 import json
 import sqlite3
 from datetime import datetime, timezone
@@ -23,10 +16,6 @@ EXPLAIN = ROOT / "outputs" / "phase24" / "explanations.json"
 META = ROOT / "outputs" / "phase23" / "model_metadata.json"
 OUT = ROOT / "outputs" / "phase25"
 DB = OUT / "analyst_reviews.sqlite3"
-EVENT_FILES = [
-    ROOT / "data" / "phase17_device_events.csv",
-    ROOT / "data" / "phase19_device_events.csv",
-]
 STATUSES = ["Unreviewed", "Investigating", "Benign / closed", "Needs follow-up"]
 
 st.set_page_config(page_title="HID Security | SOC", page_icon="🛡️", layout="wide", initial_sidebar_state="expanded")
@@ -45,6 +34,41 @@ st.markdown("""<style>
 .soc-head .eyebrow {color:#317b6b; letter-spacing:2px; font-size:11px; font-weight:700;}
 .soc-head h2 {color:#132238; margin:5px 0 3px; font-size:26px; font-weight:740;}
 .soc-head p {color:#4f6477; margin:0; font-size:13px;}
+
+/* PHASE46 SOC THEME: START */
+:root { color-scheme: dark !important; }
+html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"],
+[data-testid="stMain"], .stApp { background: #0B1320 !important; color: #EAF1FA !important; }
+[data-testid="stHeader"] { background: rgba(11, 19, 32, .9) !important; }
+[data-testid="stToolbar"] { background: transparent !important; }
+.block-container { max-width: 1490px !important; padding: 2rem 2.5rem 4rem !important; }
+[data-testid="stSidebar"] { background: #101F30 !important; border-right: 1px solid #25384C !important; }
+[data-testid="stSidebar"] * { color: #DCEAF7 !important; }
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] { padding-top: 1.25rem; }
+[data-testid="stMetric"] { background: #142539 !important; border: 1px solid #28425A !important; border-radius: 15px !important; padding: 19px 22px !important; box-shadow: 0 5px 22px rgba(0,0,0,.11) !important; }
+[data-testid="stMetric"] [data-testid="stMetricLabel"],
+[data-testid="stMetric"] [data-testid="stMetricLabel"] * { color: #AAC3D8 !important; font-size: .85rem !important; }
+[data-testid="stMetric"] [data-testid="stMetricValue"],
+[data-testid="stMetric"] [data-testid="stMetricValue"] * { color: #F6FAFF !important; font-weight: 750 !important; font-variant-numeric: tabular-nums; }
+[data-testid="stMetric"] [data-testid="stMetricDelta"] { color: #64D5AD !important; }
+.soc-head { background: linear-gradient(110deg,#112B3A,#16223A) !important; border: 1px solid #2D4F65 !important; border-radius: 18px !important; padding: 24px 30px !important; box-shadow:0 12px 30px rgba(0,0,0,.16); }
+.soc-head .eyebrow { color: #71DFC0 !important; font-size: 11px !important; letter-spacing: 2px !important; }
+.soc-head h2 { color: #F4F9FF !important; font-size: clamp(24px,2vw,33px) !important; line-height:1.24 !important; }
+.soc-head p { color: #BDD4E4 !important; font-size: 13px !important; }
+.stTabs [data-baseweb="tab-list"] { border-bottom: 1px solid #304359 !important; gap: 8px !important; }
+.stTabs [data-baseweb="tab"] { color: #BBD0DE !important; border-radius: 8px 8px 0 0; padding: 12px 15px !important; }
+.stTabs [aria-selected="true"] { color: #70DFC0 !important; border-bottom-color: #60D7B3 !important; background: #15283A !important; }
+[data-testid="stDataFrame"], [data-testid="stTable"] { border: 1px solid #34485B !important; border-radius: 12px !important; overflow: hidden; }
+[data-testid="stDataFrame"] * { scrollbar-color: #496378 #132333; }
+[data-testid="stVerticalBlock"] h1, [data-testid="stVerticalBlock"] h2,
+[data-testid="stVerticalBlock"] h3, [data-testid="stVerticalBlock"] h4 { color: #EEF6FF !important; }
+[data-testid="stMarkdownContainer"] > p, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: #B7C9D8 !important; }
+[data-testid="stAlert"] { border-radius: 12px !important; }
+.stButton > button { border-radius: 10px !important; min-height: 40px; }
+.stButton > button[kind="primary"] { background: #158B76 !important; color: #FFFFFF !important; border-color: #158B76 !important; }
+.stButton > button[kind="primary"]:hover { background: #0D7967 !important; }
+/* PHASE46 SOC THEME: END */
+
 </style>""", unsafe_allow_html=True)
 st.markdown("""<div class="soc-head"><div class="eyebrow">HID SECURITY / RESEARCH SOC</div><h2>Security operations center</h2><p>Timing-model analysis · Device context · Review-only alerts · Local data</p></div>""", unsafe_allow_html=True)
 
@@ -107,21 +131,128 @@ def save_review(rid: str, status: str, note: str):
         con.commit()
 
 
+# PHASE47 BULK REVIEW HELPERS
+# Analyst reviews are local workflow classifications, NOT verified attacks.
+def save_bulk_reviews(record_ids: list[str], status: str, shared_note: str,
+                      replace_notes: bool = False) -> int:
+    """Update explicit selected records atomically, keeping old notes by default."""
+    if status not in STATUSES:
+        raise ValueError("Unknown review status")
+    if not isinstance(record_ids, list) or not record_ids:
+        raise ValueError("Select at least one alert")
+    if len(record_ids) != len(set(record_ids)):
+        raise ValueError("Duplicate alert identifiers in selection")
+    if len(record_ids) > 1000:
+        raise ValueError("Select at most 1,000 alerts per operation")
+    if any(not isinstance(rid, str) or not rid.strip() for rid in record_ids):
+        raise ValueError("Invalid alert identifier")
+    from contextlib import closing
+    shared_note = shared_note.strip()[:4000]
+    stamp = datetime.now(timezone.utc).isoformat()
+    with closing(db_connect()) as con:
+        # BEGIN IMMEDIATE ensures one transaction and no partial commit on errors.
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            old = {}
+            for start in range(0, len(record_ids), 400):
+                chunk = record_ids[start:start + 400]
+                placeholders = ",".join("?" for _ in chunk)
+                old.update({rid: note for rid, note in con.execute(
+                    f"SELECT record_id,note FROM reviews WHERE record_id IN ({placeholders})", chunk
+                )})
+            rows = []
+            for rid in record_ids:
+                # A blank common note doesn't destroy existing investigation notes.
+                current = old.get(rid, "")
+                if replace_notes and shared_note:
+                    note = shared_note
+                elif shared_note:
+                    note = (current + "\n" + shared_note).strip()[:4000] if current else shared_note
+                else:
+                    note = current
+                rows.append((rid, status, note, stamp))
+            con.executemany("""INSERT INTO reviews(record_id,status,note,reviewed_utc)
+                VALUES(?,?,?,?) ON CONFLICT(record_id) DO UPDATE SET
+                status=excluded.status, note=excluded.note,
+                reviewed_utc=excluded.reviewed_utc""", rows)
+            con.commit()
+        except Exception:
+            con.rollback()
+            raise
+    return len(rows)
+
+
+def render_bulk_review(alert_rows: pd.DataFrame, review_map: dict,
+                       score_column: str, widget_id: str) -> None:
+    """Select a subset of currently filtered alerts; never update invisible rows."""
+    if alert_rows.empty:
+        return
+    rows = alert_rows.copy()
+    rows["record_id"] = rows["record_id"].astype(str)
+    if rows.record_id.isna().any() or rows.record_id.duplicated().any():
+        st.error("Bulk review disabled: missing or duplicate record identifiers.")
+        return
+    # Prevent an unexpectedly huge update; show explicit boundary.
+    if len(rows) > 1000:
+        st.warning("Bulk review is limited to the first 1,000 filtered alerts. Narrow the filter.")
+        rows = rows.head(1000)
+    rows["Current status"] = rows["record_id"].map(
+        lambda rid: review_map.get(rid, {}).get("status", "Unreviewed"))
+    display = pd.DataFrame({
+        "Select": False,
+        "Alert ID": rows["record_id"],
+        "Current status": rows["Current status"],
+    })
+    if score_column in rows:
+        display["RF score"] = pd.to_numeric(rows[score_column], errors="coerce").round(3)
+    if "device_id" in rows:
+        display["Device token"] = rows["device_id"].astype(str)
+    with st.expander(f"Bulk review ({len(rows)} filtered alerts)", expanded=False):
+        st.caption("Select specific alerts or choose Select all filtered. Changes affect only the rows shown here, not the entire database. These are analyst workflow statuses, not confirmed security incidents.")
+        # The checkbox is outside the form so it can repopulate editable selection.
+        select_all = st.checkbox("Select all filtered alerts", value=False, key=f"{widget_id}_all")
+        display["Select"] = select_all
+        with st.form(f"{widget_id}_form"):
+            edited = st.data_editor(
+                display, hide_index=True, use_container_width=True, key=f"{widget_id}_editor_{int(select_all)}",
+                disabled=[c for c in display.columns if c != "Select"],
+                column_config={"Select": st.column_config.CheckboxColumn("Select", required=True)},
+            )
+            target = st.selectbox("Set selected alerts to", STATUSES, key=f"{widget_id}_status")
+            note = st.text_area("Optional shared note (avoid personal information)",
+                                max_chars=4000, key=f"{widget_id}_note")
+            replace = st.checkbox("Replace existing notes with the shared note (otherwise append)",
+                                  value=False, key=f"{widget_id}_replace")
+            confirmed = st.checkbox("I understand this will update all selected alerts", value=False,
+                                    key=f"{widget_id}_confirm")
+            submitted = st.form_submit_button("Save selected reviews", type="primary")
+        if submitted:
+            selected_ids = edited.loc[edited["Select"].fillna(False).astype(bool), "Alert ID"].astype(str).tolist()
+            if not confirmed:
+                st.error("Confirm the bulk update before saving.")
+            elif not selected_ids:
+                st.warning("No alerts selected. Nothing changed.")
+            else:
+                try:
+                    allowed = set(rows.record_id.tolist())
+                    if not set(selected_ids).issubset(allowed):
+                        raise ValueError("Selection contains an alert outside the current filter")
+                    changed = save_bulk_reviews(selected_ids, target, note, replace_notes=replace)
+                except (sqlite3.Error, ValueError) as exc:
+                    st.error(f"Bulk review failed; no partial updates were saved: {exc}")
+                else:
+                    st.success(f"Saved {changed} analyst reviews locally. No device action taken.")
+                    st.rerun()
+
+
+
 st.caption("Research preview · Includes opt-in background monitoring records · No device blocking or confirmed malicious-intent decisions")
 
-if not SCORED.is_file():
-    st.error(f"Missing Phase 23 scored data: `{SCORED}`")
-    st.code("& 'c:\\Users\\samba\\AppData\\Local\\Microsoft\\WindowsApps\\python3.13.exe' 'c:\\Users\\samba\\OneDrive\\Desktop\\CSP\\phase23_detection_engine.py' score --dataset local", language="powershell")
-    st.stop()
-
 scored = safe_csv(SCORED)
-required = {"record_id", "source_dataset", "rf_flag", "rf_hid_class_score_uncalibrated"}
-if scored.empty or not required.issubset(scored.columns):
-    st.error("Scored CSV is empty or missing required columns: " + ", ".join(sorted(required - set(scored.columns))))
-    st.stop()
-if scored.record_id.isna().any() or scored.record_id.duplicated().any():
-    st.error("Duplicate or missing record identifiers. Re-run Phase 23 scoring to avoid incorrect alert joins.")
-    st.stop()
+required = ["record_id", "source_dataset", "rf_flag", "rf_hid_class_score_uncalibrated"]
+if not set(required).issubset(scored) or scored.record_id.isna().any() or scored.record_id.duplicated().any():
+    st.sidebar.info("Historical analysis unavailable. Monitoring and device records remain accessible.")
+    scored = pd.DataFrame(columns=required)
 scored["rf_flag"] = pd.to_numeric(scored["rf_flag"], errors="coerce").fillna(0).astype(int)
 scored["rf_hid_class_score_uncalibrated"] = pd.to_numeric(scored["rf_hid_class_score_uncalibrated"], errors="coerce")
 scored["record_id"] = scored["record_id"].astype(str)
@@ -132,13 +263,13 @@ explanations = {str(r["record_id"]): r for r in payload.get("records", []) if is
 metadata = safe_json(META)
 reviews = get_reviews()
 
-st.sidebar.header("Data sources")
-st.sidebar.success(f"Phase 23: {len(scored)} saved windows")
+st.sidebar.header("Data overview")
+st.sidebar.success(f"Historical timing windows: {len(scored):,}")
 if explanations:
-    st.sidebar.success(f"Phase 24: {len(explanations)} explanations")
+    st.sidebar.success(f"SHAP explanations: {len(explanations):,}")
 else:
-    st.sidebar.warning("SHAP files missing — alert scores remain available")
-st.sidebar.caption("Historical files plus optional Phase 26 live-lab records. The dashboard does not collect keyboard input itself.")
+    st.sidebar.warning("Model explanations unavailable; alert scores remain accessible")
+st.sidebar.caption("Historical analysis and recorded monitoring sessions. This dashboard displays stored data; it does not capture keyboard input.")
 if st.sidebar.button("Reload saved files", use_container_width=True):
     st.cache_data.clear()
     st.rerun()
@@ -146,19 +277,9 @@ st.sidebar.divider()
 st.sidebar.info("**Model:** Timing-only Random Forest. USB arrivals are contextual observations, never automatic attack verdicts. RF scores are uncalibrated.")
 
 alerts = scored.loc[scored.rf_flag.eq(1)].copy()
-all_events = []
-for file in EVENT_FILES:
-    data = safe_csv(file)
-    if not data.empty and {"timestamp_utc", "event_type"}.issubset(data.columns):
-        data = data.copy()
-        data["experiment_source"] = file.stem.replace("_device_events", "")
-        all_events.append(data)
-events = pd.concat(all_events, ignore_index=True) if all_events else pd.DataFrame()
-if not events.empty:
-    events["time"] = pd.to_datetime(events["timestamp_utc"], errors="coerce", utc=True)
-    events = events.sort_values("time", ascending=False)
+events, activity_warnings = device_activity.activity(ROOT, scored)
 
-pages = st.tabs(["Overview", "Alert investigation", "USB events", "Research evaluation", "Live monitoring"])
+pages = st.tabs(["Overview", "Alert investigation", "USB Devices", "Research evaluation", "Live monitoring"])
 
 with pages[0]:
     a, b, c, d = st.columns(4)
@@ -166,16 +287,20 @@ with pages[0]:
     b.metric("RF timing alerts", len(alerts))
     c.metric("Mapped PnP windows", int(scored.get("mapping_status", pd.Series(dtype="object")).eq("MATCHED").sum()))
     d.metric("Arrival-associated windows", int(scored.get("event_relation", pd.Series(dtype="object")).isin(["ADDITION_BEFORE_WINDOW", "ADDITION_DURING_WINDOW"]).sum()))
-    st.subheader("Recorded dataset overview")
-    grouped = scored.groupby("source_dataset", dropna=False).agg(windows=("record_id", "count"), rf_alerts=("rf_flag", "sum")).reset_index()
-    st.dataframe(grouped, use_container_width=True, hide_index=True)
-    st.subheader("Timing-model scores by dataset")
-    chart = scored.groupby(["source_dataset", pd.cut(scored["rf_hid_class_score_uncalibrated"], bins=[-0.001, 0.25, 0.5, 0.75, 1.001], labels=["0–0.25", "0.25–0.50", "0.50–0.75", "0.75–1.00"])], observed=False).size().unstack(fill_value=0)
-    st.bar_chart(chart.T)
-    st.caption("Model score bins are not calibrated attack probabilities. Results are retrospective, not live monitoring.")
-    st.subheader("Latest recorded timing alerts")
-    columns = [c for c in ["timestamp_utc", "record_id", "source_dataset", "condition", "rf_hid_class_score_uncalibrated", "event_relation"] if c in alerts.columns]
-    st.dataframe(alerts.sort_values("timestamp_parsed", ascending=False)[columns].head(12), hide_index=True, use_container_width=True)
+    st.subheader("Recent device activity")
+    st.dataframe(events.head(6), hide_index=True)
+    if not scored.empty:
+        st.subheader("Recorded dataset overview")
+        grouped = scored.groupby("source_dataset", dropna=False).agg(windows=("record_id", "count"), rf_alerts=("rf_flag", "sum")).reset_index()
+        st.dataframe(grouped, use_container_width=True, hide_index=True)
+        st.subheader("Timing-model scores by dataset")
+        chart = scored.groupby(["source_dataset", pd.cut(scored["rf_hid_class_score_uncalibrated"], bins=[-0.001, 0.25, 0.5, 0.75, 1.001], labels=["0–0.25", "0.25–0.50", "0.50–0.75", "0.75–1.00"])], observed=False).size().unstack(fill_value=0)
+        st.bar_chart(chart.T)
+        st.caption("Model score bins are not calibrated attack probabilities. Results are retrospective, not live monitoring.")
+        st.subheader("Latest recorded timing alerts")
+        columns = [c for c in ["timestamp_utc", "record_id", "source_dataset", "condition", "rf_hid_class_score_uncalibrated", "event_relation"] if c in alerts.columns]
+        st.dataframe(alerts.sort_values("timestamp_parsed", ascending=False)[columns].head(12), hide_index=True, use_container_width=True)
+
 
 with pages[1]:
     st.subheader("Investigate a saved alert")
@@ -186,6 +311,7 @@ with pages[1]:
         selected_source = st.selectbox("Dataset", sources)
         subset = alerts if selected_source == "All" else alerts.loc[alerts.source_dataset == selected_source]
         subset = subset.sort_values("timestamp_parsed", ascending=False)
+        render_bulk_review(subset, get_reviews(), "rf_hid_class_score_uncalibrated", "historical_bulk")
         labels = {str(row.record_id): f"{str(row.record_id)[:12]} · {row.source_dataset} · score {float(row.rf_hid_class_score_uncalibrated):.3f}" for _, row in subset.iterrows()}
         rid = st.selectbox("Alert", list(labels), format_func=lambda item: labels[item])
         r = subset.loc[subset.record_id.eq(rid)].iloc[0]
@@ -215,7 +341,7 @@ with pages[1]:
                     st.dataframe(values[[c for c in ["feature", "feature_value", "shap_value", "direction"] if c in values.columns]], use_container_width=True, hide_index=True)
                 st.caption(f"SHAP baseline: {exp.get('model_class_1_baseline', 'N/A')}. Positive values push toward HID-like output; negative toward human-like output.")
             else:
-                st.info("No SHAP explanation stored for this alert. Re-run Phase 24 after Phase 23 scoring.")
+                st.info("No model explanation is available for this alert. Regenerate explanations from the saved scoring results.")
         st.divider()
         st.write("**Analyst review (local only)**")
         saved = reviews.get(rid, {"status": "Unreviewed", "note": ""})
@@ -229,20 +355,9 @@ with pages[1]:
             st.caption("Last saved (UTC): " + reviews[rid]["reviewed_utc"])
 
 with pages[2]:
-    st.subheader("Keyboard-class Plug and Play event history")
-    st.caption("Events from saved Phase 17 and Phase 19 logs. Multiple HID interface entries can represent one physical keyboard. These are not confirmed incidents.")
-    if events.empty:
-        st.info("No Phase 17/19 event logs found. This section will populate if data/phase17_device_events.csv or data/phase19_device_events.csv exists.")
-    else:
-        e1, e2, e3 = st.columns(3)
-        e1.metric("Recorded event entries", len(events))
-        e2.metric("Additions", int(events.event_type.eq("ADDED").sum()))
-        e3.metric("Removals", int(events.event_type.eq("REMOVED").sum()))
-        opt = st.multiselect("Event type", sorted(events.event_type.dropna().unique()), default=sorted(events.event_type.dropna().unique()))
-        chosen = events[events.event_type.isin(opt)]
-        st.dataframe(chosen[[c for c in ["timestamp_utc", "event_type", "friendly_name", "status", "device_hash", "experiment_source"] if c in chosen.columns]], use_container_width=True, hide_index=True)
-        st.download_button("Export event view (CSV)", chosen.drop(columns="time", errors="ignore").to_csv(index=False).encode("utf-8"), file_name="phase25_usb_events.csv", mime="text/csv")
-    st.info("The first versions of the USB monitor use periodic polling. Event times are detection times, not exact connection times.")
+    for warning in activity_warnings:
+        st.warning(warning)
+    device_activity.render(st, events)
 
 with pages[3]:
     st.subheader("Retrospective research evaluation")
@@ -272,9 +387,9 @@ with pages[3]:
         with st.expander("View saved model metadata", expanded=False):
             st.json(metadata)
     else:
-        st.caption("Model metadata not found at outputs/phase23/model_metadata.json")
+        st.caption("Model metadata is unavailable in the configured data directory.")
     st.info("KeyRecs supplies human timing data but no USB-arrival features. The saved model is timing-only; the local USB event data provides contextual evidence, not a learned combined-model evaluation.")
-    st.download_button("Export scored windows (CSV)", scored.drop(columns="timestamp_parsed", errors="ignore").to_csv(index=False).encode("utf-8"), file_name="phase25_scored_windows.csv", mime="text/csv")
+    st.download_button("Export scored windows (CSV)", scored.drop(columns="timestamp_parsed", errors="ignore").to_csv(index=False).encode("utf-8"), file_name="historical_timing_windows.csv", mime="text/csv")
 
 
 # Phase 28 adds live analytics and review without changing the Phase 26 schema.
@@ -293,7 +408,7 @@ def read_live_state(limit=500):
         needed_w = {"record_id", "session_id", "timestamp_utc", "device_id", "window_id", "rf_score", "rf_flag"}
         needed_s = {"session_id", "started_utc", "status"}
         if not needed_w.issubset(cols) or not needed_s.issubset(scols):
-            raise ValueError("Unexpected Phase 26 schema; check your collector version.")
+            raise ValueError("Unrecognized monitoring database schema; check collector and dashboard compatibility.")
         sessions = pd.read_sql_query("SELECT * FROM sessions ORDER BY started_utc DESC", con)
         windows = pd.read_sql_query(
             "SELECT * FROM windows ORDER BY timestamp_utc DESC LIMIT ?", con,
@@ -344,8 +459,8 @@ def live_shap_plot(row):
 
 @st.fragment(run_every="3s")
 def live_overview():
-    st.subheader("Live lab status")
-    st.caption("Read-only refresh approximately every 3 seconds. The foreground Windows collector must run separately. "
+    st.subheader("Monitoring activity")
+    st.caption("Read-only refresh approximately every 3 seconds. Monitoring is controlled from the employee console. "
                "No covert monitoring, device blocking, or incident confirmation.")
     try:
         snapshot = read_live_state()
@@ -353,7 +468,7 @@ def live_overview():
         st.error(f"Could not read live database: {exc}")
         return
     if snapshot is None:
-        st.info("No live database yet. Start Phase 26's foreground monitor to create one.")
+        st.info("No monitoring-session records are available yet. Start an authorized monitoring session from the employee console to populate this view.")
         return
 
     sessions = snapshot["sessions"]
@@ -435,6 +550,7 @@ def live_investigation():
     if flagged.empty:
         st.info("No alerts with this review status.")
         return
+    render_bulk_review(flagged, get_reviews(), "rf_score", "live_bulk")
     options = flagged["record_id"].astype(str).tolist()
     labels = {str(r.record_id): f"{str(r.record_id)[:12]} · score {float(r.rf_score):.3f} · {r.review_status}"
               for _, r in flagged.iterrows()}
@@ -483,7 +599,7 @@ def live_investigation():
                                   "analyst_status", "analyst_note"] if x in export]
     st.download_button("Export visible recent alert records and reviews (CSV)",
                        data=export[export_fields].to_csv(index=False).encode("utf-8"),
-                       file_name="phase28_live_alert_reviews.csv", mime="text/csv")
+                       file_name="monitoring_alert_reviews.csv", mime="text/csv")
     st.caption("Export contains the latest 1,000-window snapshot at most. No typed text or key identities are collected.")
 
 

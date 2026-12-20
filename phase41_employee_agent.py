@@ -178,6 +178,7 @@ def consent_gated_append_csv(path, columns, row):
         lab = tray.collector.lab
         if not lab or not lab.running or getattr(lab, 'paused_by_user', False):
             return
+        row = dict(row, friendly_name="", status="")
     return _original_append_csv(path, columns, row)
 
 

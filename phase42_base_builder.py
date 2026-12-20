@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 STAGE = ROOT / '_phase42_build' / 'source'
 BUILD = ROOT / '_phase42_build'
 RELEASE = ROOT / 'dist_phase42' / 'HIDSecurity'
-MODULES = ['phase17_auto_collector.py', 'phase23_detection_engine.py',
+MODULES = ['device_activity.py', 'phase17_auto_collector.py', 'phase23_detection_engine.py',
            'phase26_live_monitor.py', 'phase30_live_monitor.py',
            'phase33_background_agent.py', 'phase34_tray_agent.py',
            'phase38_tray_agent.py', 'phase41_policy.py',
@@ -164,7 +164,7 @@ def build():
         '--collect-submodules','sklearn','--collect-submodules','shap',
         '--hidden-import','phase41_employee_agent'])
     run_pyinstaller('SOC','HIDSecuritySOC','phase42_soc_entry.py',[
-        '--collect-all','streamlit','--copy-metadata','streamlit',
+        '--hidden-import','device_activity','--collect-all','streamlit','--copy-metadata','streamlit',
         '--collect-submodules','streamlit',
         '--add-data',f'{STAGE/"phase39_soc_dashboard.py"}:.'])
     run_pyinstaller('Console','HIDSecurity','phase42_console_entry.py',[

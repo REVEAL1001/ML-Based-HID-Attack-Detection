@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.bak
+*.sqlite*
+*.db
+*.log
+.env*
+.venv/
+_phase*_build/
+dist_phase*/
+candidate*/
+outputs/
+data/
+config/
+*.exe
+*.zip
+phase42_soc_entry.backup_*.py

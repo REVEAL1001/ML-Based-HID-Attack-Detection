@@ -1,6 +1,7 @@
 """Test the transactional review update without running Streamlit or touching real data."""
 import ast
 import sqlite3
+from contextlib import closing
 import tempfile
 from pathlib import Path
 from datetime import datetime, timezone
@@ -31,7 +32,7 @@ class BulkReviewTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def get(self):
-        with self.conn() as con:
+        with closing(self.conn()) as con:
             return {a:(b,c) for a,b,c in con.execute('SELECT record_id,status,note FROM reviews')}
 
     def test_bulk_atomic_and_preserve_notes(self):
