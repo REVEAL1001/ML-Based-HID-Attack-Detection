@@ -68,10 +68,27 @@ def agent_hwnd():
     h=user32.FindWindowW(WIN_CLASS,WIN_TITLE)
     return h if h and user32.IsWindow(h) else None
 
+from contextlib import closing
+
+
+def recent_activity():
+    db = ROOT/'outputs'/'phase26'/'live_monitor.sqlite3'
+    if not db.exists():
+        return 'Awaiting first window'
+    try:
+        with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=0.15)) as con:
+            count, sources = con.execute("""SELECT COUNT(*), COUNT(DISTINCT device_id)
+                FROM windows WHERE session_id=(SELECT session_id FROM sessions
+                ORDER BY started_utc DESC LIMIT 1)""").fetchone()
+        return f'{sources} sources · {count} windows'
+    except sqlite3.Error:
+        return 'Summary unavailable'
+
+
 def audit_last():
     if not AUDIT.exists():return None
     try:
-        with sqlite3.connect(f'{AUDIT.as_uri()}?mode=ro',uri=True,timeout=1) as c:
+        with closing(sqlite3.connect(f'{AUDIT.as_uri()}?mode=ro',uri=True,timeout=1)) as c:
             return c.execute('SELECT event_type,happened_utc FROM control_events ORDER BY event_id DESC LIMIT 1').fetchone()
     except (OSError,sqlite3.Error):return None
 
@@ -79,6 +96,7 @@ def read_policy_data():
     if not CONFIG.exists():
         return scope_policy.default_data()
     data = json.loads(CONFIG.read_text(encoding='utf-8'))
+    if not isinstance(data, dict):raise ValueError('Expected a policy object')
     if 'mode' not in data and 'allowed_apps' in data:
         data = dict(data, mode='allow_only')
     scope_policy.from_data(data)
@@ -107,7 +125,7 @@ class App(tk.Tk):
         self._build()
         self.protocol('WM_DELETE_WINDOW',self.close_window)
         self.after(250,self.ensure_agent)
-        self.after(350,self.poll)
+        self._poll_timer=self.after(350,self.poll)
 
     def label(self,parent,text,size=11,color='text',bold=False,**kw):
         return tk.Label(parent,text=text,bg=kw.pop('bg',parent.cget('bg')),
@@ -152,17 +170,20 @@ class App(tk.Tk):
         self.state_label=self.label(top,'Agent not running',20,'text',True);self.state_label.pack(anchor='w',padx=25)
         self.label(top,'Timing only · configured application scope · all keyboard sources automatically',10,'muted').pack(anchor='w',padx=25,pady=(7,17))
         commands=tk.Frame(top,bg=COLORS['panel']);commands.pack(fill='x',padx=25,pady=(0,25))
-        self.toggle_btn=self.button(commands,'Start Monitoring',self.toggle_monitor,primary=True)
+        self.toggle_btn=self.button(commands,'Start Monitoring',lambda:self.command('start'),primary=True)
         self.toggle_btn.pack(side='left',padx=(0,7))
-        self.button(commands,'Pause / Resume',lambda:self.command('pause')).pack(side='left',padx=(0,7))
-        self.button(commands,'Stop + Save',lambda:self.command('stop')).pack(side='left')
+        self.pause_btn=self.button(commands,'Pause',lambda:self.command('pause'))
+        self.pause_btn.pack(side='left',padx=(0,7))
+        self.stop_btn=self.button(commands,'Stop + Save',lambda:self.command('stop'))
+        self.stop_btn.pack(side='left')
         row=tk.Frame(self.body,bg=COLORS['bg']);row.pack(fill='x',pady=(0,17))
         a=self.panel(row);a.pack(side='left',fill='both',expand=True,padx=(0,8))
         self.label(a,'APP SCOPE',10,'muted',True).pack(anchor='w',padx=18,pady=(18,7))
         self.apps_label=self.label(a,'Checking configuration',15,'text',True);self.apps_label.pack(anchor='w',padx=18,pady=(0,18))
         b=self.panel(row);b.pack(side='left',fill='both',expand=True,padx=(8,0))
-        self.label(b,'DEVICE CAPTURE',10,'muted',True).pack(anchor='w',padx=18,pady=(18,7))
-        self.label(b,'Automatic sources',15,'text',True).pack(anchor='w',padx=18,pady=(0,18))
+        self.label(b,'LATEST SESSION',10,'muted',True).pack(anchor='w',padx=18,pady=(18,7))
+        self.activity_label=self.label(b,recent_activity(),13,'text',True)
+        self.activity_label.pack(anchor='w',padx=18,pady=(0,18))
         actions=self.panel(self.body);actions.pack(fill='x')
         self.label(actions,'QUICK ACTIONS',10,'accent',True).pack(anchor='w',padx=20,pady=(19,7))
         buttons=tk.Frame(actions,bg=COLORS['panel']);buttons.pack(anchor='w',padx=20,pady=(0,16))
@@ -294,7 +315,7 @@ class App(tk.Tk):
     def audit_id(self):
         if not AUDIT.exists():return 0
         try:
-            with sqlite3.connect(f'{AUDIT.as_uri()}?mode=ro',uri=True,timeout=1) as c:
+            with closing(sqlite3.connect(f'{AUDIT.as_uri()}?mode=ro',uri=True,timeout=1)) as c:
                 row=c.execute('SELECT COALESCE(MAX(event_id),0) FROM control_events').fetchone()
                 return int(row[0]) if row else 0
         except (OSError,sqlite3.Error):return 0
@@ -302,7 +323,7 @@ class App(tk.Tk):
     def latest_new_event(self):
         if not AUDIT.exists():return None
         try:
-            with sqlite3.connect(f'{AUDIT.as_uri()}?mode=ro',uri=True,timeout=1) as c:
+            with closing(sqlite3.connect(f'{AUDIT.as_uri()}?mode=ro',uri=True,timeout=1)) as c:
                 return c.execute('SELECT event_id,event_type FROM control_events WHERE event_id>? ORDER BY event_id DESC LIMIT 1',(self._last_event_id,)).fetchone()
         except (OSError,sqlite3.Error):return None
 
@@ -344,8 +365,8 @@ class App(tk.Tk):
                      'stop':'Stop/save requested. Pending scores may still be draining.',
                      'show':'Agent window requested.'}.get(kind,'Command sent.')
         if self.tab=='overview':self.foot.config(text=self.notice)
-        self.after(250,self.ensure_agent)
-        self.after(350,self.poll)
+        self.after_cancel(self._poll_timer)
+        self._poll_timer=self.after(350,self.poll)
 
     def launch_agent(self):
         if agent_hwnd():return self.notice_and_show('Agent is already running.')
@@ -398,12 +419,16 @@ class App(tk.Tk):
         self.badge.config(text=badge,fg=COLORS[color])
         if self.tab=='overview':
             self.state_label.config(text=state)
-            self.toggle_btn.config(text=('Stop Monitoring' if evt in ('START','RESUME','PAUSE') else 'Start Monitoring'),
-                bg=(COLORS['red'] if evt in ('START','RESUME','PAUSE') else COLORS['accent_dark']))
+            active=evt in ('START','RESUME','PAUSE')
+            self.toggle_btn.config(state='normal' if running and not active else 'disabled')
+            self.pause_btn.config(text='Resume' if evt=='PAUSE' else 'Pause',
+                                  state='normal' if active else 'disabled')
+            self.stop_btn.config(state='normal' if active else 'disabled')
+            self.activity_label.config(text=recent_activity())
             try:
                 policy=scope_policy.load_policy(CONFIG);self.apps_label.config(text=('Allow only' if policy.mode=='allow_only' else 'Exclude listed') + f' · {len(policy.apps)} entries')
             except (OSError,ValueError,json.JSONDecodeError):self.apps_label.config(text='Invalid scope policy')
-        self.after(1800,self.poll)
+        self._poll_timer=self.after(1800,self.poll)
     def close_window(self):
         if self._closing:return
         if agent_hwnd():

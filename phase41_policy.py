@@ -19,7 +19,8 @@ class ScopePolicy:
 
     def includes(self, scope: tuple[str,int] | None) -> bool:
         # Unknown foreground ALWAYS discarded; avoid collecting unknown secure contexts.
-        if not scope or not isinstance(scope[0], str):
+        if (not isinstance(scope, tuple) or len(scope) != 2 or not isinstance(scope[0], str)
+                or not isinstance(scope[1], int) or scope[1] <= 0 or self.mode not in MODES):
             return False
         name = scope[0].casefold()
         if not EXE_RE.fullmatch(name):
@@ -54,6 +55,8 @@ def load_policy(path: Path) -> ScopePolicy:
     if not path.exists():
         return from_data(default_data())
     data = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(data, dict):
+        raise ValueError("Policy must be a JSON object")
     if 'mode' not in data and 'allowed_apps' in data:
         data = dict(data, mode='allow_only')
     return from_data(data)
