@@ -1,6 +1,8 @@
 """Local research SOC. Reads saved records only."""
 from __future__ import annotations
 
+from contextlib import closing
+import hashlib
 import device_activity
 import json
 import sqlite3
@@ -115,7 +117,7 @@ def db_connect():
     return con
 
 def get_reviews() -> dict:
-    with db_connect() as con:
+    with closing(db_connect()) as con:
         return {r[0]: {"status": r[1], "note": r[2], "reviewed_utc": r[3]}
                 for r in con.execute("SELECT record_id,status,note,reviewed_utc FROM reviews")}
 
@@ -123,7 +125,7 @@ def save_review(rid: str, status: str, note: str):
     if status not in STATUSES:
         raise ValueError("Unknown review status")
     stamp = datetime.now(timezone.utc).isoformat()
-    with db_connect() as con:
+    with closing(db_connect()) as con:
         con.execute("""INSERT INTO reviews (record_id,status,note,reviewed_utc) VALUES (?,?,?,?)
             ON CONFLICT(record_id) DO UPDATE SET status=excluded.status,
               note=excluded.note, reviewed_utc=excluded.reviewed_utc""",
@@ -147,7 +149,7 @@ def save_bulk_reviews(record_ids: list[str], status: str, shared_note: str,
     if any(not isinstance(rid, str) or not rid.strip() for rid in record_ids):
         raise ValueError("Invalid alert identifier")
     from contextlib import closing
-    shared_note = shared_note.strip()[:4000]
+    shared_note = shared_note.strip()
     stamp = datetime.now(timezone.utc).isoformat()
     with closing(db_connect()) as con:
         # BEGIN IMMEDIATE ensures one transaction and no partial commit on errors.
@@ -167,9 +169,11 @@ def save_bulk_reviews(record_ids: list[str], status: str, shared_note: str,
                 if replace_notes and shared_note:
                     note = shared_note
                 elif shared_note:
-                    note = (current + "\n" + shared_note).strip()[:4000] if current else shared_note
+                    note = current + "\n" + shared_note if current else shared_note
                 else:
                     note = current
+                if len(note) > 4000:
+                    raise ValueError("Combined notes exceed 4,000 characters")
                 rows.append((rid, status, note, stamp))
             con.executemany("""INSERT INTO reviews(record_id,status,note,reviewed_utc)
                 VALUES(?,?,?,?) ON CONFLICT(record_id) DO UPDATE SET
@@ -209,15 +213,22 @@ def render_bulk_review(alert_rows: pd.DataFrame, review_map: dict,
         display["Device token"] = rows["device_id"].astype(str)
     with st.expander(f"Bulk review ({len(rows)} filtered alerts)", expanded=False):
         st.caption("Select specific alerts or choose Select all filtered. Changes affect only the rows shown here, not the entire database. These are analyst workflow statuses, not confirmed security incidents.")
-        # The checkbox is outside the form so it can repopulate editable selection.
-        select_all = st.checkbox("Select all filtered alerts", value=False, key=f"{widget_id}_all")
+        revision = widget_id + "_revision"
+        digest = hashlib.sha256(json.dumps(display["Alert ID"].tolist()).encode()).hexdigest()
+        widget_id += digest + str(st.session_state.get(revision, 0))
+        left, right = st.columns(2)
+        if right.button("Clear selection", key=widget_id + "_clear"):
+            st.session_state[revision] = st.session_state.get(revision, 0) + 1
+            st.rerun()
+        select_all = left.checkbox("Select all filtered alerts", key=widget_id + "_all")
         display["Select"] = select_all
-        with st.form(f"{widget_id}_form"):
-            edited = st.data_editor(
-                display, hide_index=True, use_container_width=True, key=f"{widget_id}_editor_{int(select_all)}",
-                disabled=[c for c in display.columns if c != "Select"],
-                column_config={"Select": st.column_config.CheckboxColumn("Select", required=True)},
-            )
+        edited = st.data_editor(
+            display, hide_index=True, use_container_width=True, key=f"{widget_id}_editor_{int(select_all)}",
+            disabled=[c for c in display.columns if c != "Select"],
+            column_config={"Select": st.column_config.CheckboxColumn("Select", required=True)},
+        )
+        st.caption(f"{int(edited.Select.sum())} selected")
+        with st.form(f"{widget_id}_form", clear_on_submit=True):
             target = st.selectbox("Set selected alerts to", STATUSES, key=f"{widget_id}_status")
             note = st.text_area("Optional shared note (avoid personal information)",
                                 max_chars=4000, key=f"{widget_id}_note")
@@ -241,7 +252,8 @@ def render_bulk_review(alert_rows: pd.DataFrame, review_map: dict,
                 except (sqlite3.Error, ValueError) as exc:
                     st.error(f"Bulk review failed; no partial updates were saved: {exc}")
                 else:
-                    st.success(f"Saved {changed} analyst reviews locally. No device action taken.")
+                    st.session_state[revision] = st.session_state.get(revision, 0) + 1
+                    st.session_state["receipt"] = f"Saved {changed} reviews locally."
                     st.rerun()
 
 
@@ -262,6 +274,8 @@ payload = safe_json(EXPLAIN)
 explanations = {str(r["record_id"]): r for r in payload.get("records", []) if isinstance(r, dict) and r.get("record_id")}
 metadata = safe_json(META)
 reviews = get_reviews()
+if "receipt" in st.session_state:
+    st.success(st.session_state.pop("receipt"))
 
 st.sidebar.header("Data overview")
 st.sidebar.success(f"Historical timing windows: {len(scored):,}")
@@ -302,6 +316,24 @@ with pages[0]:
         st.dataframe(alerts.sort_values("timestamp_parsed", ascending=False)[columns].head(12), hide_index=True, use_container_width=True)
 
 
+def filter_alerts(frame, score, prefix):
+    with st.expander("Search and filters"):
+        query = st.text_input("Alert ID or device token", key=prefix + "_query").strip()
+        bounds = st.slider("RF score", 0.0, 1.0, (0.0, 1.0), key=prefix + "_bounds")
+        times = pd.to_datetime(frame.timestamp_utc, utc=True, errors="coerce", format="mixed") if "timestamp_utc" in frame else None
+        mask = frame[score].between(*bounds)
+        if times is not None and times.notna().any():
+            period = st.date_input("Limit to UTC dates", (), key=prefix + "_dates")
+            if len(period) == 2:
+                mask &= times.dt.date.between(*period)
+        if query:
+            match = frame.record_id.astype(str).str.contains(query, regex=False, case=False)
+            if "device_id" in frame:
+                match |= frame.device_id.astype(str).str.contains(query, regex=False, case=False)
+            mask &= match
+        return frame.loc[mask]
+
+
 with pages[1]:
     st.subheader("Investigate a saved alert")
     if alerts.empty:
@@ -311,6 +343,13 @@ with pages[1]:
         selected_source = st.selectbox("Dataset", sources)
         subset = alerts if selected_source == "All" else alerts.loc[alerts.source_dataset == selected_source]
         subset = subset.sort_values("timestamp_parsed", ascending=False)
+        status_filter = st.multiselect("Review status", STATUSES)
+        if status_filter:
+            subset = subset[subset.record_id.map(lambda k: reviews.get(k, {}).get("status", "Unreviewed")).isin(status_filter)]
+        subset = filter_alerts(subset, "rf_hid_class_score_uncalibrated", "history")
+        if subset.empty:
+            st.info("No historical alerts match these filters.")
+    if not alerts.empty and not subset.empty:
         render_bulk_review(subset, get_reviews(), "rf_hid_class_score_uncalibrated", "historical_bulk")
         labels = {str(row.record_id): f"{str(row.record_id)[:12]} · {row.source_dataset} · score {float(row.rf_hid_class_score_uncalibrated):.3f}" for _, row in subset.iterrows()}
         rid = st.selectbox("Alert", list(labels), format_func=lambda item: labels[item])
@@ -361,6 +400,13 @@ with pages[2]:
 
 with pages[3]:
     st.subheader("Retrospective research evaluation")
+    st.error("Previously unseen synthetic strategies produced near-zero detection in earlier tests.")
+    st.markdown("""| Experiment | Reported result |
+| --- | --- |
+| Random Forest | 98.3% accuracy · 91.11% synthetic recall · 1.06% human false positives · F1 0.901 |
+| Rule baseline | 94.42% accuracy · 68.47% precision · 66.94% recall · F1 0.677 |
+| Isolation Forest | 0% HID detection · 3.82% human false positives |
+| Physical pilot | 44/44 human windows correct · 12/12 emulated windows flagged |""")
     st.warning("Do not interpret the local pilot's 100% result as production accuracy. Local Flipper windows came from one device and a few runs; the development rule was selected after inspecting the pilot.")
     if "operator_label_for_evaluation_only" in scored:
         evaluation = scored.copy()
@@ -402,7 +448,8 @@ def read_live_state(limit=500):
     """Return a consistent snapshot; don't create a missing live database."""
     if not LIVE_DB.is_file():
         return None
-    with sqlite3.connect(f"file:{LIVE_DB.as_posix()}?mode=ro", uri=True, timeout=5) as con:
+    with closing(sqlite3.connect(LIVE_DB.as_uri() + "?mode=ro", uri=True, timeout=5)) as con:
+        con.execute("BEGIN")
         cols = {r[1] for r in con.execute("PRAGMA table_info(windows)")}
         scols = {r[1] for r in con.execute("PRAGMA table_info(sessions)")}
         needed_w = {"record_id", "session_id", "timestamp_utc", "device_id", "window_id", "rf_score", "rf_flag"}
@@ -544,6 +591,7 @@ def live_investigation():
     status_choice = st.selectbox("Filter by review status", statuses, key="live_status_filter")
     if status_choice != "All":
         flagged = flagged.loc[flagged.review_status.eq(status_choice)]
+    flagged = filter_alerts(flagged, "rf_score", "live")
     st.dataframe(flagged[[x for x in ["timestamp_utc", "record_id", "device_id", "rf_score",
                                      "mapping_status", "event_relation", "review_status"] if x in flagged]],
                  use_container_width=True, hide_index=True)

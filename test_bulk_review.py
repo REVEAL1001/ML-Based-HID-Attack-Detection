@@ -45,6 +45,18 @@ class BulkReviewTests(unittest.TestCase):
         self.save(['a'],'Investigating','Replace', replace_notes=True)
         self.assertEqual(self.get()['a'][1], 'Replace')
 
+    def test_rollback_and_boundary(self):
+        self.save(["a"], "Investigating", "original")
+        with closing(self.conn()) as con:
+            con.execute("""CREATE TRIGGER reject_b BEFORE INSERT ON reviews
+                WHEN NEW.record_id='b' BEGIN SELECT RAISE(ABORT,'fixture'); END""")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.save(["a", "b"], "Needs follow-up", "append")
+        with self.assertRaises(ValueError):
+            self.save(["a"], "Investigating", "x" * 4000)
+        self.assertEqual(self.get(), {"a": ("Investigating", "original")})
+        self.assertEqual(self.save(list(map(str, range(1000))), "Investigating", ""), 1000)
+
     def test_invalid_selection_does_not_write(self):
         for ids in ([],['a','a'],[''],list(map(str,range(1001)))):
             with self.assertRaises(ValueError):
