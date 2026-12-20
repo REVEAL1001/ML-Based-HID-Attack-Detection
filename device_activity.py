@@ -8,7 +8,7 @@ import pandas as pd
 
 
 def token(value):
-    return value.lower() if re.fullmatch(r"[0-9a-fA-F]{16}", value or "") else ""
+    return value.lower() if isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]{16}", value) else ""
 
 
 def activity(root, scored):
@@ -47,7 +47,7 @@ def activity(root, scored):
                            relation, "Mapped interface" if device else "Session source only")
         rows.append((r.get("timestamp_utc"), kind, device, source, token(r.get("record_id")), association))
 
-    for record in scored.to_dict("records"):
+    for record in scored.reindex(columns=["device_id", "session_id", "timestamp_utc", "rf_flag", "record_id", "event_relation"]).to_dict("records"):
         window(record)
     db = root / "outputs/phase26/live_monitor.sqlite3"
     if db.is_file():
@@ -89,5 +89,5 @@ def render(st, events):
     st.markdown("**Latest observation per source**")
     st.dataframe(events.loc[~events.Interface.where(events.Interface.ne(""), events.Source).duplicated()].head(12), hide_index=True)
     st.markdown("**Activity history**")
-    st.dataframe(events, hide_index=True, use_container_width=True)
+    st.dataframe(events, hide_index=True, width="stretch")
     st.download_button("Export filtered activity", events.to_csv(index=False), "device_activity.csv")

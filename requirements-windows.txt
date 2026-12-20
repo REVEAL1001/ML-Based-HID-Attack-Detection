@@ -1,0 +1,11 @@
+# Direct build and validation dependencies used on Windows with Python 3.13.14
+joblib==1.6.0
+numpy==2.5.4
+pandas==3.1.1
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+scikit-learn==1.9.1
+scipy==1.18.1
+shap==0.54.1
+streamlit==1.68.0
+websockets==17.4

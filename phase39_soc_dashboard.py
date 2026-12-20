@@ -22,22 +22,6 @@ STATUSES = ["Unreviewed", "Investigating", "Benign / closed", "Needs follow-up"]
 
 st.set_page_config(page_title="HID Security | SOC", page_icon="🛡️", layout="wide", initial_sidebar_state="expanded")
 st.markdown("""<style>
-/* Presentation only: all existing queries, SHAP and analyst-review logic unchanged. */
-:root {color-scheme: light;}
-.block-container {max-width: 1440px; padding-top: 1.4rem; padding-bottom: 3rem;}
-[data-testid="stSidebar"] {background: #101b2a;}
-[data-testid="stSidebar"] * {color: #e6edf6 !important;}
-[data-testid="stMetric"] {background: #f5f8fc; border: 1px solid #e0e8f0; border-radius: 12px; padding: 16px;}
-[data-testid="stMetricLabel"] {font-size: .85rem;}
-.stTabs [data-baseweb="tab-list"] {gap: 8px; border-bottom: 1px solid #dfe6ee;}
-.stTabs [data-baseweb="tab"] {border-radius: 9px 9px 0 0; padding: 10px 15px;}
-.stButton > button[kind="primary"] {border-radius: 9px;}
-.soc-head {border:1px solid #dde7ee; background:linear-gradient(110deg,#edf6f4,#f5f8fc); border-radius:14px; padding:18px 22px; margin-bottom:18px;}
-.soc-head .eyebrow {color:#317b6b; letter-spacing:2px; font-size:11px; font-weight:700;}
-.soc-head h2 {color:#132238; margin:5px 0 3px; font-size:26px; font-weight:740;}
-.soc-head p {color:#4f6477; margin:0; font-size:13px;}
-
-/* PHASE46 SOC THEME: START */
 :root { color-scheme: dark !important; }
 html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"],
 [data-testid="stMain"], .stApp { background: #0B1320 !important; color: #EAF1FA !important; }
@@ -223,7 +207,7 @@ def render_bulk_review(alert_rows: pd.DataFrame, review_map: dict,
         select_all = left.checkbox("Select all filtered alerts", key=widget_id + "_all")
         display["Select"] = select_all
         edited = st.data_editor(
-            display, hide_index=True, use_container_width=True, key=f"{widget_id}_editor_{int(select_all)}",
+            display, hide_index=True, width="stretch", key=f"{widget_id}_editor_{int(select_all)}",
             disabled=[c for c in display.columns if c != "Select"],
             column_config={"Select": st.column_config.CheckboxColumn("Select", required=True)},
         )
@@ -284,7 +268,7 @@ if explanations:
 else:
     st.sidebar.warning("Model explanations unavailable; alert scores remain accessible")
 st.sidebar.caption("Historical analysis and recorded monitoring sessions. This dashboard displays stored data; it does not capture keyboard input.")
-if st.sidebar.button("Reload saved files", use_container_width=True):
+if st.sidebar.button("Reload saved files", width="stretch"):
     st.cache_data.clear()
     st.rerun()
 st.sidebar.divider()
@@ -293,27 +277,50 @@ st.sidebar.info("**Model:** Timing-only Random Forest. USB arrivals are contextu
 alerts = scored.loc[scored.rf_flag.eq(1)].copy()
 events, activity_warnings = device_activity.activity(ROOT, scored)
 
-pages = st.tabs(["Overview", "Alert investigation", "USB Devices", "Research evaluation", "Live monitoring"])
+pages = st.tabs(["Overview", "Historical alerts", "USB Devices", "Research evaluation", "Monitoring", "About"])
+
+with pages[5]:
+    st.subheader("HID Security · Research candidate 1")
+    st.write("Random Forest · 11 timing features · local analysis")
+    st.caption("Process names cannot identify password fields. Pause before entering sensitive information.")
+    st.caption("Local users with file access can read saved timing summaries and analyst notes. No automatic deletion is configured.")
+    st.code(str(ROOT), language=None)
+    if metadata:
+        st.write("Model trained (UTC)", metadata.get("trained_utc", "Unavailable"))
 
 with pages[0]:
     a, b, c, d = st.columns(4)
-    a.metric("Analyzed windows", len(scored))
-    b.metric("RF timing alerts", len(alerts))
-    c.metric("Mapped PnP windows", int(scored.get("mapping_status", pd.Series(dtype="object")).eq("MATCHED").sum()))
-    d.metric("Arrival-associated windows", int(scored.get("event_relation", pd.Series(dtype="object")).isin(["ADDITION_BEFORE_WINDOW", "ADDITION_DURING_WINDOW"]).sum()))
+    live_count = active_count = 0
+    live_ids = set()
+    live_path = ROOT / "outputs/phase26/live_monitor.sqlite3"
+    if live_path.is_file():
+        try:
+            with closing(sqlite3.connect(live_path.as_uri() + "?mode=ro", uri=True)) as con:
+                con.execute("BEGIN")
+                live_count = con.execute("SELECT COUNT(*) FROM windows").fetchone()[0]
+                live_ids = {row[0] for row in con.execute("SELECT record_id FROM windows WHERE rf_flag=1")}
+                active_count = con.execute("SELECT COUNT(*) FROM sessions WHERE status='RECORDING'").fetchone()[0]
+        except sqlite3.Error:
+            st.warning("Monitoring totals may be incomplete.")
+    alert_ids = live_ids | set(alerts.record_id)
+    a.metric("Analyzed windows", len(scored) + live_count)
+    b.metric("Review alerts", len(alert_ids))
+    c.metric("Unreviewed", sum(reviews.get(k, {}).get("status", "Unreviewed") == "Unreviewed" for k in alert_ids))
+    d.metric("Recording sessions", active_count)
+    st.caption("Review recent flags under Monitoring → Investigate live alerts. Historical exports have a separate review tab.")
     st.subheader("Recent device activity")
     st.dataframe(events.head(6), hide_index=True)
     if not scored.empty:
         st.subheader("Recorded dataset overview")
         grouped = scored.groupby("source_dataset", dropna=False).agg(windows=("record_id", "count"), rf_alerts=("rf_flag", "sum")).reset_index()
-        st.dataframe(grouped, use_container_width=True, hide_index=True)
+        st.dataframe(grouped, width="stretch", hide_index=True)
         st.subheader("Timing-model scores by dataset")
         chart = scored.groupby(["source_dataset", pd.cut(scored["rf_hid_class_score_uncalibrated"], bins=[-0.001, 0.25, 0.5, 0.75, 1.001], labels=["0–0.25", "0.25–0.50", "0.50–0.75", "0.75–1.00"])], observed=False).size().unstack(fill_value=0)
         st.bar_chart(chart.T)
         st.caption("Model score bins are not calibrated attack probabilities. Results are retrospective, not live monitoring.")
         st.subheader("Latest recorded timing alerts")
         columns = [c for c in ["timestamp_utc", "record_id", "source_dataset", "condition", "rf_hid_class_score_uncalibrated", "event_relation"] if c in alerts.columns]
-        st.dataframe(alerts.sort_values("timestamp_parsed", ascending=False)[columns].head(12), hide_index=True, use_container_width=True)
+        st.dataframe(alerts.sort_values("timestamp_parsed", ascending=False)[columns].head(12), hide_index=True, width="stretch")
 
 
 def filter_alerts(frame, score, prefix):
@@ -377,7 +384,7 @@ with pages[1]:
                     values = values.dropna(subset=["shap_value"])
                     values = values.sort_values("shap_value")
                     st.bar_chart(values.set_index("feature")["shap_value"], horizontal=True)
-                    st.dataframe(values[[c for c in ["feature", "feature_value", "shap_value", "direction"] if c in values.columns]], use_container_width=True, hide_index=True)
+                    st.dataframe(values[[c for c in ["feature", "feature_value", "shap_value", "direction"] if c in values.columns]], width="stretch", hide_index=True)
                 st.caption(f"SHAP baseline: {exp.get('model_class_1_baseline', 'N/A')}. Positive values push toward HID-like output; negative toward human-like output.")
             else:
                 st.info("No model explanation is available for this alert. Regenerate explanations from the saved scoring results.")
@@ -419,7 +426,7 @@ with pages[3]:
         fn = int(((y == 1) & (p == 0)).sum())
         tp = int(((y == 1) & (p == 1)).sum())
         st.write("**Local recorded pilot confusion matrix**")
-        st.dataframe(pd.DataFrame([[tn, fp], [fn, tp]], index=["Actual human", "Actual lab HID"], columns=["Predicted human", "Predicted HID-like"]), use_container_width=True)
+        st.dataframe(pd.DataFrame([[tn, fp], [fn, tp]], index=["Actual human", "Actual lab HID"], columns=["Predicted human", "Predicted HID-like"]), width="stretch")
         m1, m2, m3 = st.columns(3)
         m1.metric("HID recall (pilot)", f"{tp/(tp+fn):.1%}" if tp+fn else "N/A")
         m2.metric("Human false-positive rate (pilot)", f"{fp/(fp+tn):.1%}" if fp+tn else "N/A")
@@ -427,7 +434,7 @@ with pages[3]:
     else:
         st.info("No evaluation labels in scored CSV. Can't compute confusion matrix.")
     st.write("**Recorded sample counts**")
-    st.dataframe(scored.groupby("source_dataset").agg(windows=("record_id", "count"), alerts=("rf_flag", "sum")).reset_index(), use_container_width=True, hide_index=True)
+    st.dataframe(scored.groupby("source_dataset").agg(windows=("record_id", "count"), alerts=("rf_flag", "sum")).reset_index(), width="stretch", hide_index=True)
     st.write("**Training metadata**")
     if metadata:
         with st.expander("View saved model metadata", expanded=False):
@@ -464,6 +471,8 @@ def read_live_state(limit=500):
         counts = con.execute("""SELECT COUNT(*), COALESCE(SUM(rf_flag),0),
                               COUNT(DISTINCT session_id), COUNT(DISTINCT device_id)
                               FROM windows""").fetchone()
+        errors = con.execute("SELECT COUNT(*) FROM processing_errors").fetchone()[0] if con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='processing_errors'").fetchone() else None
         session_counts = con.execute("""SELECT s.session_id, s.status, s.started_utc, s.stopped_utc,
                               COUNT(w.record_id) AS scored_windows,
                               COALESCE(SUM(w.rf_flag),0) AS rf_alerts
@@ -471,7 +480,7 @@ def read_live_state(limit=500):
                               GROUP BY s.session_id ORDER BY s.started_utc DESC""").fetchall()
     return {
         "sessions": sessions, "windows": windows,
-        "counts": counts,
+        "counts": counts, "errors": errors,
         "session_summary": pd.DataFrame(session_counts, columns=[
             "session_id", "status", "started_utc", "stopped_utc", "scored_windows", "rf_alerts"
         ]),
@@ -498,7 +507,7 @@ def live_shap_plot(row):
         return
     st.bar_chart(vals.set_index("feature")["shap_value"], horizontal=True)
     st.dataframe(vals[[c for c in ["feature", "feature_value", "shap_value"] if c in vals]],
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
     baseline = explanation.get("baseline")
     st.caption(f"Class-1 reference baseline: {baseline}; contributions sum to the model's score. "
                "Positive pushes toward HID-like. USB arrival is NOT a model feature.")
@@ -534,6 +543,8 @@ def live_overview():
     c6.metric("RF review alerts", int(n_alerts))
     c7.metric("Device tokens observed", int(n_tokens))
     c8.metric("Latest window batch", len(windows))
+    if snapshot["errors"]:
+        st.warning(f"Recorded processing errors across all sessions · {snapshot['errors']}")
     if active:
         st.info("A recording is in progress. USB mapping may show PENDING until Stop + Save.")
     else:
@@ -545,14 +556,19 @@ def live_overview():
     if summary.empty:
         st.info("No sessions registered.")
     else:
-        st.dataframe(summary, hide_index=True, use_container_width=True)
+        st.dataframe(summary, hide_index=True, width="stretch")
     if windows.empty:
         st.info("No completed 30-pair windows yet.")
         return
     st.subheader("Recent live scoring")
+    st.caption(f"Last scored window (UTC) · {windows.iloc[0].timestamp_utc}")
+    if "submit_to_db_ms" in windows:
+        latency = pd.to_numeric(windows.submit_to_db_ms, errors="coerce").dropna()
+        if not latency.empty:
+            st.caption(f"Median submission to storage · {latency.median():.1f} ms")
     fields = [x for x in ["timestamp_utc", "session_id", "device_id", "window_id", "rf_score", "rf_flag",
                           "mapping_status", "event_relation"] if x in windows.columns]
-    st.dataframe(windows[fields].head(60), use_container_width=True, hide_index=True)
+    st.dataframe(windows[fields].head(60), width="stretch", hide_index=True)
     st.line_chart(windows.iloc[::-1].set_index("timestamp_utc")["rf_score"],
                   y_label="HID class score (uncalibrated)")
     st.caption("Alerts are timing-model flags requiring analyst review, not confirmed attacks. "
@@ -594,7 +610,7 @@ def live_investigation():
     flagged = filter_alerts(flagged, "rf_score", "live")
     st.dataframe(flagged[[x for x in ["timestamp_utc", "record_id", "device_id", "rf_score",
                                      "mapping_status", "event_relation", "review_status"] if x in flagged]],
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
     if flagged.empty:
         st.info("No alerts with this review status.")
         return
@@ -616,7 +632,7 @@ def live_investigation():
         st.write("**USB arrival context:**", pretty(row.get("event_relation")))
         if "seconds_from_observed_arrival" in row and pd.notna(row["seconds_from_observed_arrival"]):
             st.write("**Time from observed arrival to window:**", f"{float(row.seconds_from_observed_arrival):.2f} s")
-        st.write("**20 ms development rule:**", "Flagged" if int(row.get("rule_flag", 0)) else "Not flagged")
+        st.write("**20 ms timing rule:**", "Flagged" if int(row.get("rule_flag", 0)) else "Not flagged")
     with right:
         st.write("**SHAP: per-window timing explanation**")
         live_shap_plot(row)
@@ -637,11 +653,14 @@ def live_investigation():
 
     # Export all selected records from this recent investigation snapshot, with
     # review statuses, but without full per-window feature payloads or key data.
-    export = snapshot["windows"].loc[snapshot["windows"].rf_flag.eq(1)].copy()
+    export = flagged.copy()
     export["analyst_status"] = export["record_id"].astype(str).map(
         lambda key: review_state.get(key, {}).get("status", "Unreviewed"))
     export["analyst_note"] = export["record_id"].astype(str).map(
         lambda key: review_state.get(key, {}).get("note", ""))
+    # Treat analyst input as text when the CSV is opened in a spreadsheet.
+    export["analyst_note"] = export.analyst_note.map(
+        lambda value: "'" + value if value.lstrip().startswith(("=", "+", "-", "@")) else value)
     export_fields = [x for x in ["record_id", "timestamp_utc", "session_id", "device_id", "window_id", "rf_score",
                                   "rf_flag", "median_dwell_ms", "median_interval_ms", "mapping_status", "event_relation",
                                   "analyst_status", "analyst_note"] if x in export]
@@ -659,5 +678,4 @@ with pages[4]:
         live_investigation()
 
 st.divider()
-st.caption("CSP research prototype · Historical data + voluntary foreground live lab · "
-           "No automatic keyboard blocking · No production-valid attack accuracy or confirmed security incidents")
+st.caption("Local research use only · No automatic blocking · Timing flags require analyst review")

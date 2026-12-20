@@ -3,6 +3,11 @@ from pathlib import Path
 import os,sys
 
 def main():
+    port = '8501'
+    if len(sys.argv) == 3 and sys.argv[1] == '--smoke-port':
+        port = str(int(sys.argv[2]))
+        if not 1024 <= int(port) <= 65535:
+            raise SystemExit("Invalid smoke-test port")
     if getattr(sys,'frozen',False):
         package=Path(sys._MEIPASS).resolve()
         data=Path(sys.executable).resolve().parent.parent/'ProjectData'
@@ -16,7 +21,8 @@ def main():
     os.chdir(data)
     from streamlit.web.cli import main as cli_main
     sys.argv=['streamlit','run',str(page),'--server.address','127.0.0.1',
-              '--server.port','8501','--server.headless','true',
+              '--theme.base','dark','--theme.primaryColor','#41bb9b',
+              '--server.port',port,'--server.headless','true',
               '--server.fileWatcherType','none','--browser.gatherUsageStats','false']
     # PHASE45_SOC_DEVELOPMENT_MODE_FIX: packaged Streamlit runs with a fixed localhost port.
     import os as _soc_os

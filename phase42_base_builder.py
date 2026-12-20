@@ -27,7 +27,7 @@ def exact_replace(content: str, old: str, new: str, filename: str) -> str:
     return content.replace(old, new, 1)
 
 
-def stage_sources():
+def stage_sources(*, include_history=True):
     missing = [name for name in MODULES if not (ROOT / name).is_file()]
     model = ROOT / 'outputs' / 'phase23' / 'keyrecs_rf.joblib'
     if not model.is_file():
@@ -54,7 +54,7 @@ def stage_sources():
     for name in ['phase42_agent_entry.py','phase42_soc_entry.py','phase42_console_entry.py']:
         shutil.copy2(ROOT / name, STAGE / name)
         py_compile.compile(str(STAGE/name), doraise=True)
-    init_data(model)
+    init_data(model, include_history=include_history)
     print('PREPARED:', STAGE)
     print('MODEL SHA256:', hashlib.sha256(model.read_bytes()).hexdigest())
 
@@ -99,7 +99,7 @@ def patch_console(content: str) -> str:
     return content
 
 
-def init_data(model:Path):
+def init_data(model:Path, *, include_history=True):
     data = RELEASE / 'ProjectData'
     for dirname in ('outputs/phase23','outputs/phase24','outputs/phase25',
                     'outputs/phase26','outputs/phase36','data/processed','config'):
@@ -108,6 +108,8 @@ def init_data(model:Path):
                 'outputs/phase23/model_metadata.json',
                 'outputs/phase23/scored_windows.csv',
                 'outputs/phase24/explanations.json'):
+        if not include_history and rel.endswith(('scored_windows.csv', 'explanations.json')):
+            continue
         src = ROOT / rel
         dst = data / rel
         if src.is_file() and not dst.exists():

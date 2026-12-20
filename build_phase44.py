@@ -140,6 +140,8 @@ CLOSE_NEW='''    def close_window(self):
                 return messagebox.showerror('Exit failed','Windows rejected the exit command. Monitoring may remain active.')
             self._close_attempts=0
             self.after(250,self.wait_for_stop)
+        elif self.owned_agent is not None and self.owned_agent.poll() is None:
+            self.notice_and_show('The agent is starting or saving. Wait for it to finish before exiting.')
         else:self._close_console_and_owned_soc()
 '''
 

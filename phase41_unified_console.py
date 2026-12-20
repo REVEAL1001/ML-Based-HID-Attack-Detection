@@ -294,7 +294,7 @@ class App(tk.Tk):
         self.after(250,self._finish_scope_restart)
 
     def _finish_scope_restart(self):
-        if agent_hwnd():
+        if agent_hwnd() or (self.owned_agent is not None and self.owned_agent.poll() is None):
             self._restart_attempts+=1
             if self._restart_attempts>40:
                 self._pending_apps=None
@@ -327,17 +327,12 @@ class App(tk.Tk):
                 return c.execute('SELECT event_id,event_type FROM control_events WHERE event_id>? ORDER BY event_id DESC LIMIT 1',(self._last_event_id,)).fetchone()
         except (OSError,sqlite3.Error):return None
 
-    def toggle_monitor(self):
-        if not agent_hwnd():return self.notice_and_show('Engine is initializing; monitoring is OFF.')
-        event=self.latest_new_event()
-        # The single main control is Start or Stop. If paused, Stop also saves.
-        self.command('stop' if event and event[1] in ('START','RESUME','PAUSE') else 'start')
-
     def show_agent(self):
         self._hide_native=False
         self.command('show')
 
     def ensure_agent(self):
+        if self._closing:return
         if agent_hwnd():
             if self._hide_native:
                 user32.ShowWindow(agent_hwnd(),0)
@@ -349,7 +344,7 @@ class App(tk.Tk):
             self.notice_and_show('Engine exited during startup. Verify dependencies and try restarting this console.')
             return
         self._attempts += 1
-        if self._attempts < 35:
+        if self._attempts < 200:
             self.after(300,self.ensure_agent)
         else:
             self.notice_and_show('Monitoring engine did not become ready. Check requirements and restart.')
@@ -390,11 +385,9 @@ class App(tk.Tk):
         if self.tab=='overview':self.foot.config(text=text)
 
     def open_soc(self):
-        import socket
-        try:
-            with socket.create_connection(('127.0.0.1',8501),timeout=.4):
-                webbrowser.open('http://127.0.0.1:8501');return
-        except OSError:pass
+        if self.soc_process is not None and self.soc_process.poll() is None:
+            self.check_soc(0)
+            return
         if not SOC.exists():return messagebox.showerror('SOC missing',str(SOC))
         try:
             self.soc_process=subprocess.Popen([sys.executable,'-m','streamlit','run',str(SOC),
@@ -402,8 +395,17 @@ class App(tk.Tk):
                  '--server.headless','true'],cwd=str(ROOT),creationflags=subprocess.CREATE_NEW_CONSOLE)
             self.notice='SOC starting at http://127.0.0.1:8501; open it after Streamlit starts.'
             if self.tab=='overview':self.foot.config(text=self.notice)
-            self.after(3500,lambda:webbrowser.open('http://127.0.0.1:8501'))
+            self.after(500,lambda:self.check_soc(0))
         except OSError as exc:messagebox.showerror('SOC failed',str(exc))
+
+    def check_soc(self, attempts):
+        from runtime_checks import soc_ready
+        if soc_ready(self.soc_process):
+            webbrowser.open('http://127.0.0.1:8501')
+        elif attempts >= 90 or self.soc_process.poll() is not None:
+            self.notice_and_show('SOC unavailable. Check the local server and port 8501.')
+        else:
+            self.after(500,lambda:self.check_soc(attempts+1))
 
     def poll(self):
         if not self.winfo_exists():return
@@ -444,6 +446,12 @@ class App(tk.Tk):
         else:self.destroy()
 
     def wait_for_stop(self):
+        if not agent_hwnd() and self.owned_agent is not None and self.owned_agent.poll() is None:
+            if self._close_attempts < 120:
+                self._close_attempts += 1
+                return self.after(250,self.wait_for_stop)
+            self._closing=False
+            return messagebox.showwarning('Still saving','Wait for the agent to finish before exiting.')
         if not agent_hwnd():return self.destroy()
         self._close_attempts+=1
         if self._close_attempts>40:
