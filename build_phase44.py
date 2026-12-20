@@ -38,12 +38,8 @@ SOC_NEW='''    def open_soc(self):
         self._begin_soc_health_check()
 
     def _soc_health(self):
-        try:
-            import urllib.request
-            with urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=0.65) as resp:
-                return resp.status==200 and b'ok' in resp.read(128).lower()
-        except Exception:
-            return False
+        from runtime_checks import soc_ready
+        return soc_ready(self.soc_process)
 
     def _begin_soc_health_check(self):
         import time
@@ -128,6 +124,8 @@ CLOSE_NEW='''    def close_window(self):
         # X = minimize to visible tray. Recording state is NOT changed.
         # Use explicit Exit Application button or tray Exit to end monitoring.
         if self._closing:return
+        if not agent_hwnd():
+            return self.notice_and_show('Tray unavailable. Use Exit application safely to close.')
         self.withdraw()
 
     def exit_application(self):
@@ -161,7 +159,7 @@ def patch_console(text):
     text=exact_change(text,"'Exit application safely',self.close_window", "'Exit application safely',self.exit_application",file)
     # Restore is polled even while console is hidden, because Tk after() continues.
     text=exact_change(text,"    def poll(self):\n        if not self.winfo_exists():return\n",
-        "    def poll(self):\n        if not self.winfo_exists():return\n        self._check_restore_request()\n",file)
+        "    def poll(self):\n        if not self.winfo_exists():return\n        self._check_restore_request()\n        if self.state()=='withdrawn' and not agent_hwnd():self.deiconify()\n",file)
     # Ensure a stale request cannot pop up a new console unexpectedly.
     text=exact_change(text, "        self._build()\n        self.protocol('WM_DELETE_WINDOW',self.close_window)",
         "        self._build()\n        self._restore_flag=ROOT/'outputs'/'phase44'/'restore.flag'\n        try:self._restore_flag.unlink(missing_ok=True)\n        except OSError:pass\n        self.protocol('WM_DELETE_WINDOW',self.close_window)",file)

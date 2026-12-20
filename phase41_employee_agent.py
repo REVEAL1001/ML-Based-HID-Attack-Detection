@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import os
 import sqlite3
+from contextlib import closing
 import json
 import re
 import phase41_policy as scope_policy
@@ -86,7 +87,7 @@ def audit_db():
 
 def log_control(event, session=None):
     # Only the session token and action are stored; no foreground app or text.
-    with audit_db() as con:
+    with closing(audit_db()) as con, con:
         con.execute('INSERT INTO control_events (happened_utc, session_id, event_type) VALUES (?, ?, ?)',
                     (utc_now(), session, event))
         con.commit()
@@ -186,7 +187,7 @@ def audit_summary():
     if not AUDIT_DB.exists():
         print('No Phase 36 control audit yet.')
         return
-    with audit_db() as con:
+    with closing(audit_db()) as con, con:
         for event, count in con.execute('SELECT event_type, COUNT(*) FROM control_events GROUP BY event_type ORDER BY event_type'):
             print(f'{event}: {count}')
 
@@ -196,14 +197,14 @@ def retention_report(days):
     db_path = tray.reliable.DB
     print(f'RETENTION REPORT (READ ONLY): cutoff={cutoff} ({days} days)')
     if db_path.exists():
-        with sqlite3.connect(f'{db_path.as_uri()}?mode=ro', uri=True) as con:
+        with closing(sqlite3.connect(f'{db_path.as_uri()}?mode=ro', uri=True)) as con, con:
             old_w = con.execute('SELECT COUNT(*) FROM windows WHERE timestamp_utc < ?', (cutoff,)).fetchone()[0]
             old_s = con.execute('SELECT COUNT(*) FROM sessions WHERE started_utc < ?', (cutoff,)).fetchone()[0]
             print(f'Live DB: {old_w} windows and {old_s} sessions older than cutoff.')
     else:
         print('Live DB does not exist.')
     if AUDIT_DB.exists():
-        with audit_db() as con:
+        with closing(audit_db()) as con, con:
             events = con.execute('SELECT COUNT(*) FROM control_events WHERE happened_utc < ?', (cutoff,)).fetchone()[0]
             print(f'Control audit: {events} entries older than cutoff.')
     print('NO records deleted. Choose a retention policy and back up data before any future deletion feature.')
@@ -248,6 +249,8 @@ def main():
                     tray.collector.lab.stop()
                 tray.tray_remove()
                 scorer.drain()
+                scorer.jobs.put(None)
+                scorer.thread.join(timeout=5)
                 log_control('EXIT')
                 print(f'Worker submitted={scorer.submitted}, persisted={scorer.completed}, errors={scorer.errors}', flush=True)
     except RuntimeError as exc:

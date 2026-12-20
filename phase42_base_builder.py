@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 STAGE = ROOT / '_phase42_build' / 'source'
 BUILD = ROOT / '_phase42_build'
 RELEASE = ROOT / 'dist_phase42' / 'HIDSecurity'
-MODULES = ['device_activity.py', 'phase17_auto_collector.py', 'phase23_detection_engine.py',
+MODULES = ['runtime_checks.py', 'device_activity.py', 'phase17_auto_collector.py', 'phase23_detection_engine.py',
            'phase26_live_monitor.py', 'phase30_live_monitor.py',
            'phase33_background_agent.py', 'phase34_tray_agent.py',
            'phase38_tray_agent.py', 'phase41_policy.py',
@@ -74,8 +74,7 @@ def patch_console(content: str) -> str:
     old = "required=[ROOT/'phase38_tray_agent.py',ROOT/'phase41_policy.py',ROOT/'phase33_background_agent.py',ROOT/'phase30_live_monitor.py']"
     content = exact_replace(content, old, 'required=[AGENT]', name)
     content = exact_replace(content, '[sys.executable,str(AGENT)]', '[str(AGENT)]',name)
-    old_soc = "[sys.executable,'-m','streamlit','run',str(SOC),\n                 '--server.address','127.0.0.1','--server.port','8501',\n                 '--server.headless','true']"
-    content = exact_replace(content,old_soc,'[str(SOC)]',name)
+    content = exact_replace(content, "[sys.executable,'-m','streamlit','run',str(SOC),\n                 '--server.address','127.0.0.1','--server.port','8501',\n                 '--server.headless','true']", "[str(SOC)]", name)
     # Align dashboard ownership with single-app experience; close dashboard
     # on normal unified-console exit only if this console started it.
     content = exact_replace(content, '        else:self.destroy()\n',
@@ -149,7 +148,7 @@ def run_pyinstaller(folder:str, name:str, entry:str, extra:list[str]):
          '--specpath',str(BUILD/'spec'), '--paths',str(STAGE),
          *extra,str(STAGE/entry)]
     print('\nBUILDING:', name,flush=True)
-    subprocess.run(cmd,cwd=ROOT,check=True)
+    subprocess.run(cmd,cwd=STAGE,check=True)
     target=RELEASE/folder
     if target.exists(): shutil.rmtree(target)
     shutil.copytree(tmp/name,target)

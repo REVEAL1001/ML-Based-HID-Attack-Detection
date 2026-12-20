@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import queue
 import sqlite3
+from contextlib import closing
 import statistics
 import threading
 import time
@@ -42,7 +43,7 @@ def utc():
 
 def ensure_telemetry_schema():
     """Add columns without deleting or rewriting old rows."""
-    with old.db_connection() as con:
+    with closing(old.db_connection()) as con, con:
         cols = {row[1] for row in con.execute("PRAGMA table_info(windows)")}
         for name, datatype in (
             ("received_utc", "TEXT"),
@@ -68,7 +69,7 @@ def ensure_telemetry_schema():
 
 def recover_old_sessions():
     """Safe only while this process holds the exclusive monitor lock."""
-    with old.db_connection() as con:
+    with closing(old.db_connection()) as con, con:
         stale = con.execute("SELECT session_id FROM sessions WHERE status='RECORDING'").fetchall()
         if stale:
             con.execute("""UPDATE sessions SET status='INTERRUPTED', stopped_utc=?
@@ -127,7 +128,7 @@ class TimedScorer(old.Scorer):
 
     def _log_error(self, row, error_type):
         try:
-            with old.db_connection() as con:
+            with closing(old.db_connection()) as con, con:
                 con.execute("""INSERT INTO processing_errors
                     (happened_utc, session_id, device_id, window_id, error_type)
                     VALUES (?, ?, ?, ?, ?)""",
@@ -137,7 +138,7 @@ class TimedScorer(old.Scorer):
             print("ERROR: Failed to record processing error:", exc, flush=True)
 
     def work(self):
-        with old.db_connection() as db:
+        with closing(old.db_connection()) as db, db:
             while True:
                 row = self.jobs.get()
                 if row is None:
@@ -191,6 +192,7 @@ class TimedScorer(old.Scorer):
                           f"queue={queue_wait_ms:.1f}ms scoring={scoring_ms:.1f}ms "
                           f"submit-to-db={submit_ms:.1f}ms", flush=True)
                 except Exception as exc:
+                    db.rollback()
                     self.failed = True
                     self.errors += 1
                     print("ERROR: Live window processing failed:", exc, flush=True)
@@ -210,7 +212,7 @@ def summary():
     if not DB.exists():
         print("No live database exists yet.")
         return
-    with sqlite3.connect(f"file:{DB.as_posix()}?mode=ro", uri=True) as con:
+    with closing(sqlite3.connect(f"file:{DB.as_posix()}?mode=ro", uri=True)) as con, con:
         cols = {r[1] for r in con.execute("PRAGMA table_info(windows)")}
         totals = con.execute("SELECT COUNT(*), COALESCE(SUM(rf_flag),0), COUNT(DISTINCT session_id) FROM windows").fetchone()
         statuses = con.execute("SELECT status,COUNT(*) FROM sessions GROUP BY status").fetchall()
@@ -289,6 +291,8 @@ def main():
                 if old.collector.lab.running:
                     old.collector.lab.stop()
                 scorer.drain()
+                scorer.jobs.put(None)
+                scorer.thread.join(timeout=5)
                 print(f"Worker submitted={scorer.submitted}, persisted={scorer.completed}, "
                       f"errors={scorer.errors}.", flush=True)
     except RuntimeError as exc:

@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import queue
 import sqlite3
+from contextlib import closing
 import threading
 from datetime import datetime, timezone
 
@@ -86,7 +87,8 @@ class Scorer:
         if not MODEL_FILE.is_file():
             raise FileNotFoundError(f'Missing saved Phase 23 model: {MODEL_FILE}')
         # joblib deserializes Python code; only load your OWN trusted model.
-        bundle = joblib.load(MODEL_FILE)
+        from runtime_checks import load_trusted_model
+        bundle = load_trusted_model(MODEL_FILE)
         if not isinstance(bundle, dict) or bundle.get('version') != 1 or bundle.get('features') != FEATURES:
             raise ValueError('Model feature order or version differs from Phase 23. Refusing to score.')
         self.model = bundle['model']
@@ -131,7 +133,7 @@ class Scorer:
             return None
 
     def work(self):
-        with db_connection() as db:
+        with closing(db_connection()) as db, db:
             while True:
                 row = self.jobs.get()
                 try:
@@ -182,7 +184,7 @@ class LiveLab(collector.Lab):
     def start(self, condition):
         super().start(condition)  # Used ONLY as a UI choice; not a ground-truth label.
         self.live_count = 0
-        with db_connection() as db:
+        with closing(db_connection()) as db, db:
             db.execute('INSERT INTO sessions(session_id,started_utc,status) VALUES (?,?,?)',
                        (self.session_id, datetime.now(timezone.utc).isoformat(), 'RECORDING'))
             db.commit()
@@ -202,7 +204,7 @@ class LiveLab(collector.Lab):
             self.scorer.drain()
             # Exact path association is resolved after stopping, off the input path.
             mappings = self.save_device_mapping() if self.used_devices else {}
-            with db_connection() as db:
+            with closing(db_connection()) as db, db:
                 for row in self.saved_rows:
                     mapping = mappings.get(row['device_id'], {})
                     status = mapping.get('mapping_status', 'UNMATCHED')
@@ -226,7 +228,7 @@ def summary():
     if not DB_FILE.exists():
         print('No Phase 26 recordings yet. Run without --summary to open the live lab.')
         return
-    with db_connection() as db:
+    with closing(db_connection()) as db, db:
         totals = db.execute('SELECT COUNT(*), COALESCE(SUM(rf_flag),0), COUNT(DISTINCT session_id) FROM windows').fetchone()
         statuses = db.execute('SELECT status,COUNT(*) FROM sessions GROUP BY status').fetchall()
     print('=== PHASE 26 LIVE RESEARCH DATA ===')
